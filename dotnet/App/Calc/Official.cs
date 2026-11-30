@@ -99,13 +99,13 @@ internal sealed class OfficialCalculator : IDisposable
     }
 
     /// <summary>Stops a separate helper; nothing to stop in-process.</summary>
-    public static (OfficialCalculator? Calculator, string? Problem) CreateRosu(string source)
+    public static async Task<(OfficialCalculator? Calculator, string? Problem)> CreateRosu(string source)
     {
         if (!RosuCalculator.Reworks.Contains(source[RosuCalculator.Prefix.Length..]))
             return (null, "Unknown rosu-pp rework.");
         var date = source[RosuCalculator.Prefix.Length..];
         var binary = RosuCalculator.Binary();
-        if (!File.Exists(binary)) return (null, "Build tools/RosuCalculator with cargo build --release first.");
+        if (await RosuCalculator.EnsureBuilt() is { } problem) return (null, problem);
         try
         {
             RosuCalculator.Check(binary);

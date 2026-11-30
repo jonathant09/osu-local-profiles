@@ -89,7 +89,7 @@ internal sealed class PpSource
     public static async Task<(OfficialCalculator? Calculator, string? Problem)> StartupCalculator(string source, string dataDir)
     {
         if (source.Length == 0) return OfficialCalculator.Create();
-        if (source.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal)) return OfficialCalculator.CreateRosu(source);
+        if (source.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal)) return await OfficialCalculator.CreateRosu(source);
         var helper = SourceHelper.Read(dataDir);
         if (helper is null || !SourceHelper.SameFolder(helper.Source, source))
         {
@@ -212,7 +212,17 @@ internal sealed class PpSource
     {
         if (source.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal))
         {
-            var (rosu, reason) = OfficialCalculator.CreateRosu(source);
+            if (RosuCalculator.NeedsBuild())
+            {
+                lock (gate)
+                {
+                    building = new PpSourceBuilding(source, "");
+                    error = null;
+                }
+                OnChanged();
+            }
+            var (rosu, reason) = await OfficialCalculator.CreateRosu(source);
+            lock (gate) building = null;
             return rosu is null ? Fail(reason!) : await SwitchTo(rosu, source);
         }
         if (SourceHelper.CheckOsuSource(source) is { } problem) return Fail(problem);
