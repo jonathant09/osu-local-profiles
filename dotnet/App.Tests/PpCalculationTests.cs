@@ -56,6 +56,38 @@ public sealed class PpCalculationTests : IDisposable
             """.Replace("\r\n", "\n");
     }
 
+    [Fact]
+    public async Task Rosu_reworks_price_the_same_replay_with_the_selected_version()
+    {
+        if (!File.Exists(RosuCalculator.Binary())) return;
+        var map = Path.Combine(h.Folder, "rework.osu");
+        File.WriteAllText(map, Beatmap());
+        var replay = Path.Combine(h.Folder, "rework.osr");
+        File.WriteAllBytes(replay, BuiltReplays.Manual(0, "00000000000000000000000000000000", "Test",
+            new Replays.LegacyCounts(18, 2, 0, 0, 0, 1), 16, 8, 12345, 1700000000123));
+        var totals = new HashSet<double>();
+        string selected = "";
+        var tracker = new PlayTracker(h.Db, new BeatmapResolver(h.Db, []), [], h.ProfileId, 0, null);
+        var service = new PpSource(PpSourceTracker.Of(tracker), h.Folder, "", () => selected, value => selected = value);
+        foreach (var date in RosuCalculator.Reworks)
+        {
+            var state = await service.Use(RosuCalculator.Prefix + date);
+            Assert.Null(state.Error);
+            Assert.Equal("rosu-pp " + date, state.Version);
+            var active = Assert.IsType<OfficialCalculator>(tracker.Calculator);
+            var result = await active.Calculate(replay, map);
+            Assert.True(result?.Pp > 0, active.LastError);
+            Assert.NotEmpty(result.Breakdown);
+            Assert.Equal(result.Stars, (await active.Difficulty(map, 0, [JsonText.From(new { acronym = "HD" })]))!.Stars, 3);
+            totals.Add(result.Pp.Value);
+        }
+        var (restored, problem) = await PpSource.StartupCalculator(selected, h.Folder);
+        using (restored) Assert.True(restored?.Version == tracker.CalculatorVersion, problem);
+        Assert.Null((await service.UseRelease()).Error);
+        Assert.Equal("", selected);
+        Assert.True(totals.Count > 1);
+    }
+
     private EntryDeps Deps()
     {
         var (calculator, problem) = OfficialCalculator.Create();

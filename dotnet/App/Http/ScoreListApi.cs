@@ -45,7 +45,7 @@ internal static partial class ExportApi
     {
         var db = opts.Db;
         var settings = SettingsStore.Get(db, profileId, opts.Config.SettingsFallbacks());
-        var e = Eligibility.Of(settings, opts.StatusKnown);
+        var e = Eligibility.Of(settings, opts.StatusKnown, opts.CalculatorVersion);
         var mode = ProfileApi.Mode(request);
         var view = ViewOf(request, settings);
         var offset = Offset(request);
@@ -79,7 +79,7 @@ internal static partial class ExportApi
         var db = opts.Db;
         var profile = Profiles.Get(db, profileId)!;
         var settings = SettingsStore.Get(db, profileId, opts.Config.SettingsFallbacks());
-        var e = Eligibility.Of(settings, opts.StatusKnown);
+        var e = Eligibility.Of(settings, opts.StatusKnown, opts.CalculatorVersion);
         var mode = ProfileApi.Mode(request);
         var view = ViewOf(request, settings);
         var listed = Stats.ScoreListAll(db, profileId, mode, view, e, MappedBy(opts));

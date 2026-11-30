@@ -55,7 +55,7 @@ internal static class Pricing
             new("mods_label", Mods.Label([.. mods])),
             new("stars", computed?.Stars),
             new("pp", computed?.Value),
-            new("pp_source", computed is null ? null : "official"),
+            new("pp_source", computed is null ? null : calculatorVersion?.StartsWith("rosu-pp ", StringComparison.Ordinal) == true ? "rosu-pp" : "official"),
             // osu!'s own two scales, so the profile can be read on either without a recalculation.
             new("score_standard", computed?.StandardisedScore),
             new("score_classic", computed?.ClassicScore),

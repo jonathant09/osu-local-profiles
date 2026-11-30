@@ -24,3 +24,4 @@ tools/launcher/*.syso
 # .NET build output for the C# port (docs/csharp-port.md)
 dotnet/**/bin/
 dotnet/**/obj/
+tools/RosuCalculator/target/

@@ -58,6 +58,68 @@ button {
   cursor: pointer;
 }
 
+input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+@media (forced-colors: none) {
+  input[type="checkbox"] {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    background-color: hsl(var(--hsl-b6));
+    border: 2px solid hsl(var(--hsl-f1));
+    border-radius: var(--radius-base);
+    color: hsl(var(--hsl-b6));
+  }
+
+  input[type="checkbox"]:is(:checked, :indeterminate) {
+    background-color: hsl(var(--hsl-h1));
+    border-color: hsl(var(--hsl-h1));
+  }
+
+  input[type="checkbox"]:checked::before {
+    content: "";
+    width: 5px;
+    height: 9px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  input[type="checkbox"]:indeterminate::before {
+    content: "";
+    width: 9px;
+    height: 0;
+    border: 0;
+    border-top: 2px solid currentColor;
+    transform: none;
+  }
+
+  input[type="checkbox"]:enabled:hover {
+    border-color: hsl(var(--hsl-c1));
+  }
+
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid hsl(var(--hsl-h1));
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: 0.5;
+  }
+}
+
 /* --- shared utilities --------------------------------------------------- */
 
 .u-ellipsis {
@@ -66,9 +128,15 @@ button {
   white-space: nowrap;
 }
 
+body {
+  --radius-base: calc(4px * var(--corner-roundness, 100) / 100);
+  --radius-large: calc(10px * var(--corner-roundness, 100) / 100);
+  --profile-container: calc(var(--container) * var(--profile-width, 100) / 100);
+}
+
 .u-page {
   width: 100%;
-  max-width: var(--container);
+  max-width: var(--profile-container);
   margin: 0 auto;
 }
 

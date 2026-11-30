@@ -116,7 +116,7 @@ Run both before every commit:
 scripts that check the app use its own code through `--dev` commands (`scripts/dev-app.mjs`,
 `dotnet/App/DevCommands.cs`).
 
-## pp: osu!'s own calculator only
+## pp calculators
 
 `tools/PpCalculator/` wraps the `ppy.osu.Game.Rulesets.*` NuGet packages. The app references
 it and calls it in-process with its JSON requests (`dotnet/App/Calc/Official.cs`); built alone,
@@ -128,8 +128,9 @@ it is the separate helper the app is checked against.
   same: a replay built from its numbers (`BuiltReplays` in `ScoreEntry.cs`, `data/replays/`), priced and
   repriced here offline, never osu!'s pp re-fetched (roadmap 5.64). Built replays are never
   offered for download.
-- No fallback calculator (`rosu-pp` was removed). No calculator means store no pp and say so.
-- The only other calculator is the same helper built from the player's osu! source
+- rosu-pp is an explicit osu!standard rework selection in Settings. No fallback calculator.
+  No calculator means store no pp and say so.
+- Players can also select the same helper built from their osu! source
   (`dotnet/App/Calc/SourceHelper.cs`, roadmap 5.70), a separate process. It prices the whole app, every score is
   recalculated on a switch either way, and it never runs beside the release or stands in for it
   when it fails.

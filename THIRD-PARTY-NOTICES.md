@@ -122,3 +122,32 @@ or imports it, to download a beatmap a score needs, and, for a profile linked to
 account, to read that account's leaderboard places, Daily Challenge and Ranked Play at launch and
 after plays; and GitHub, to check for updates, which
 `"checkForUpdates": false` turns off.
+
+## rosu-pp calculators
+
+The optional osu!standard calculator uses [rosu-pp](https://github.com/MaxOhn/rosu-pp)
+and [rosu-pp-older](https://github.com/MaxOhn/rosu-pp-older) by MaxOhn (MIT).
+July 2026 uses the MIT-licensed Rust calculation crate in
+[osu-pp-calculator](https://github.com/wassuemir/osu-pp-calculator/tree/f29cff41a57dfb814660e9d8d24ee876c2af38db/third_party/rosu-pp-202607).
+MIT License
+
+Copyright (c) 2021 Max
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+

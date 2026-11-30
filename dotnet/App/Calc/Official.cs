@@ -48,6 +48,8 @@ internal sealed class OfficialCalculator : IDisposable
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
+    private Func<string, long[], double[]>? rework;
+
     private readonly SemaphoreSlim one = new(1, 1);
 
     /// <summary>The separate helper answering in place of the in-process code; null for osu!'s release.</summary>
@@ -97,6 +99,21 @@ internal sealed class OfficialCalculator : IDisposable
     }
 
     /// <summary>Stops a separate helper; nothing to stop in-process.</summary>
+    public static (OfficialCalculator? Calculator, string? Problem) CreateRosu(string source)
+    {
+        if (!RosuCalculator.Reworks.Contains(source[RosuCalculator.Prefix.Length..]))
+            return (null, "Unknown rosu-pp rework.");
+        var date = source[RosuCalculator.Prefix.Length..];
+        var binary = RosuCalculator.Binary();
+        if (!File.Exists(binary)) return (null, "Build tools/RosuCalculator with cargo build --release first.");
+        try
+        {
+            RosuCalculator.Check(binary);
+            return (new OfficialCalculator("rosu-pp " + date) { rework = (map, fields) => RosuCalculator.Calculate(binary, date, map, fields) }, null);
+        }
+        catch (Exception e) { return (null, e.Message); }
+    }
+
     public void Dispose() => helper?.Dispose();
 
     /// <summary>One request answered, as the helper's pipe answered it: <c>{ ok: false }</c> on any failure.</summary>
@@ -107,7 +124,7 @@ internal sealed class OfficialCalculator : IDisposable
         {
             var line = JsonSerializer.Serialize(request, RequestOptions);
             if (helper is not null) return await helper.Ask(line, RequestTimeout);
-            var answer = Task.Run(() => OsuLocalProfiles.PpCalculator.Program.Respond(line));
+            var answer = Task.Run(() => OsuLocalProfiles.PpCalculator.Program.Respond(line, rework));
             if (await Task.WhenAny(answer, Task.Delay(RequestTimeout)) != answer)
             {
                 return JsonText.From(new { ok = false, error = "calculator timed out" });

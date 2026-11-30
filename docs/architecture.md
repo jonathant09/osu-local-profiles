@@ -91,10 +91,10 @@ to `deleted_scores` first, and ingest and Import scores refuse any key listed th
 ready line and on every answer, with a `breakdown`. Both are stored (`scores.pp_version`,
 `pp_parts`, `pp_nomod_parts`), and the parts must belong to the pp beside them.
 
-**No fallback calculator.** `rosu-pp` was removed on purpose: reimplementations lag osu!'s
-reworks. When the helper is down, no pp is stored and the app says so. The only other calculator
-is the same helper built from the player's own osu! source (below), which replaces the release
-for the whole app and never stands in for it.
+**Calculator selection.** The bundled osu! calculator is the default. Settings can switch all profiles
+to the player's osu! source or a dated osu!standard rosu-pp rework. The latter passes osu!'s decoded
+replay judgements to the bundled Rust helper and records its pp, stars, parts and rework date.
+If the selected calculator cannot price a play, the app stores no pp.
 
 **The app ships trimmed only when proven identical, on each platform, for each build** (roadmap
 5.60, docs/csharp-port.md phase 7). Full `PublishTrimmed` (113MB to 36MB) breaks inside osu!'s own

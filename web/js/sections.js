@@ -45,7 +45,7 @@ export function countingNoteText(counting) {
    */
   const rest = countingNoteRest(counting);
   if (!counting?.ppSource) return rest;
-  const source = t('note.ppSource', { version: counting.ppSource.replace(/^source /, '') });
+  const source = counting.ppSource.startsWith('rosu-pp ') ? counting.ppSource + '.' : t('note.ppSource', { version: counting.ppSource.replace(/^source /, '') });
   const comparable = rest.includes(t('note.notComparable')) ? '' : ` ${t('note.notComparable')}`;
   return `${source}${comparable}${rest ? ` ${rest}` : ''}`;
 }

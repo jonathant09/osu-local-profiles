@@ -18,7 +18,10 @@ internal sealed record PpSourceState(string Source, string? Version, PpSourceBui
 /// built, and the page offers a rebuild then. It does too when <c>outdated</c>: the helper was built
 /// by an earlier version of this app, whose helper code can't answer everything this one asks.
 /// </summary>
-internal sealed record PpSourceView(string Source, string? Version, PpSourceBuilding? Building, string? Error, string? Now, bool Outdated);
+internal sealed record PpSourceView(string Source, string? Version, PpSourceBuilding? Building, string? Error, string? Now, bool Outdated)
+{
+    public string[] Reworks => RosuCalculator.Reworks;
+}
 
 /// <summary>What the switch needs from the tracker, so the tests can stand in for it.</summary>
 internal sealed record PpSourceTracker(
@@ -86,6 +89,7 @@ internal sealed class PpSource
     public static async Task<(OfficialCalculator? Calculator, string? Problem)> StartupCalculator(string source, string dataDir)
     {
         if (source.Length == 0) return OfficialCalculator.Create();
+        if (source.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal)) return OfficialCalculator.CreateRosu(source);
         var helper = SourceHelper.Read(dataDir);
         if (helper is null || !SourceHelper.SameFolder(helper.Source, source))
         {
@@ -111,7 +115,7 @@ internal sealed class PpSource
         var now = State();
         string? current = null;
         var outdated = false;
-        if (now.Source.Length > 0)
+        if (now.Source.Length > 0 && !now.Source.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal))
         {
             outdated = SourceHelper.Read(dataDir) is { } helper && SourceHelper.SameFolder(helper.Source, now.Source)
                 && SourceHelper.Outdated(helper, SourceHelper.ProgramStamp(program));
@@ -206,6 +210,11 @@ internal sealed class PpSource
     /// </summary>
     public Task<PpSourceState> Use(string source) => Exclusive(async () =>
     {
+        if (source.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal))
+        {
+            var (rosu, reason) = OfficialCalculator.CreateRosu(source);
+            return rosu is null ? Fail(reason!) : await SwitchTo(rosu, source);
+        }
         if (SourceHelper.CheckOsuSource(source) is { } problem) return Fail(problem);
         string version;
         try
@@ -224,7 +233,7 @@ internal sealed class PpSource
 
         // In use already, and current: nothing to do.
         var inUse = getSource();
-        if (helper is not null && inUse.Length > 0 && SourceHelper.SameFolder(inUse, source) && tracker.CalculatorVersion() == version)
+        if (helper is not null && inUse.Length > 0 && !inUse.StartsWith(RosuCalculator.Prefix, StringComparison.Ordinal) && SourceHelper.SameFolder(inUse, source) && tracker.CalculatorVersion() == version)
         {
             lock (gate) error = null;
             OnChanged();

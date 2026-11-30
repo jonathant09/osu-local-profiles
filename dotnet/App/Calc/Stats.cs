@@ -232,7 +232,7 @@ internal static partial class Stats
         // From this profile's own breadth of play, or osu!'s figure for the account it was
         // imported from, whichever is larger: self-correcting as real plays are tracked.
         var earned = Pp.BonusPp(best.Count);
-        var borrowed = Standing.ImportedBonusPp(db, profileId, mode) ?? 0;
+        var borrowed = e.Rework is null ? Standing.ImportedBonusPp(db, profileId, mode) ?? 0 : 0;
         var bonus = Math.Max(earned, borrowed);
 
         var totals = db.FirstRow($"""

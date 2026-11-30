@@ -115,6 +115,20 @@ public class EligibilityTests
     }
 
     [Fact]
+    public void Historical_totals_include_only_scores_priced_by_that_rework()
+    {
+        using var s = new Scores();
+        s.Add("release", 100);
+        s.Add("historical", 80);
+        s.H.Db.Run("UPDATE scores SET pp_source = ?, pp_version = ? WHERE beatmap_md5 = ?",
+            "rosu-pp", "rosu-pp 2025-03", "historical");
+        var settings = SettingsStore.Defaults();
+        Assert.Equal([("historical", 80.0)], s.Counted(Eligibility.Of(settings, version: "rosu-pp 2025-03")));
+        Assert.Empty(s.Counted(Eligibility.Of(settings, version: "rosu-pp 2025-11")));
+        Assert.Equal([("release", 100.0)], s.Counted(Eligibility.Of(settings)));
+    }
+
+    [Fact]
     public void By_default_only_what_osu_would_rank_counts()
     {
         using var s = new Scores();

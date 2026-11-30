@@ -703,7 +703,7 @@ function renderRank(data) {
       '. ' +
       t('rank.approximate') +
       // The ladder is release pp; pp from the player's own source is measured against it anyway.
-      (data.counting?.ppSource ? ` ${t('rank.fromSource')}` : '')
+      (data.counting?.ppSource ? ` ${data.counting.ppSource.startsWith('rosu-pp ') ? t('note.notComparable') : t('rank.fromSource')}` : '')
     : stats?.totalPp > 0
       ? t('rank.noCurve')
       : t('rank.noPp');
@@ -4140,10 +4140,10 @@ function offerRecompute() {
 function renderPpCalculator() {
   const v = ppCalculator.version;
   $('footerPp').hidden = $('footerPpSep').hidden = v === null;
-  $('footerPp').textContent = v ? `pp: osu! ${v}` : '';
+  $('footerPp').textContent = v ? `pp: ${v.startsWith('rosu-pp ') ? v : 'osu! ' + v}` : '';
   $('ppCalculatorVersion').textContent = !v
     ? t('recompute.noCalculator')
-    : v.startsWith('source ')
+    : v.startsWith('rosu-pp ') ? v : v.startsWith('source ')
       ? t('ppSource.inUse', { version: sourceCommit(v) })
       : t('recompute.calculatorVersion', { version: v });
   const n = ppCalculator.outdated;
@@ -4168,6 +4168,17 @@ function renderPpCalculator() {
  * version of the app, whose helper code can't answer all the pp calculator asks, so a rebuild too.
  */
 let ppSourceNow = null;
+let renderedSource;
+function loadReworks(d) {
+  const select = $('ppRework');
+  const chosen = select.value;
+  const format = new Intl.DateTimeFormat(document.documentElement.lang || undefined,
+    { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  select.replaceChildren(...(d.reworks || []).slice().reverse().map(date =>
+    new Option(format.format(new Date(date + '-01T00:00:00Z')), date)));
+  if (chosen) select.value = chosen;
+  else if (d.source.startsWith('rosu-pp:')) select.value = d.source.slice(8);
+}
 let ppSourceOutdated = false;
 
 async function loadPpSource() {
@@ -4177,6 +4188,7 @@ async function loadPpSource() {
     if (!r.ok) return;
     const d = await r.json();
     ppCalculator = { ...ppCalculator, source: d };
+    loadReworks(d);
     ppSourceNow = d.now ?? null;
     ppSourceOutdated = d.outdated === true;
     renderPpSource();
@@ -4189,7 +4201,16 @@ function renderPpSource() {
   const s = ppCalculator.source;
   $('ppSource').hidden = !s;
   if (!s) return;
-  const inUse = s.source !== '';
+  const rosu = s.source.startsWith('rosu-pp:');
+  const inUse = !rosu && s.source !== '';
+  if (s.source !== renderedSource) {
+    renderedSource = s.source;
+    $('ppEngine').value = rosu ? 'rosu' : 'osu';
+    if (rosu) $('ppRework').value = s.source.slice(8);
+  }
+  const selectingRosu = $('ppEngine').value === 'rosu';
+  $('ppRosuControls').hidden = !selectingRosu;
+  $('ppOsuControls').hidden = selectingRosu;
   const path = $('ppSourcePath');
   // The folder in use, unless the player is typing another one in.
   if (inUse && document.activeElement !== path && !path.value) path.value = s.source;
@@ -4225,7 +4246,10 @@ function renderPpSource() {
   // In use and unchanged: there is nothing to build.
   button.disabled = busy || path.value.trim() === ''
     || (same && (!ppSourceNow || ppSourceNow === s.version) && !ppSourceOutdated && !s.error);
-  $('ppSourceRelease').hidden = !inUse;
+  $('ppSourceRelease').hidden = selectingRosu || !inUse;
+  $('ppEngine').disabled = $('ppRework').disabled = busy;
+  $('ppCalculatorAll').hidden = !ppCalculator.version && !selectingRosu && !rosu;
+  $('ppRecalculate').disabled = busy || (selectingRosu && !$('ppRework').value);
   $('ppSourceRelease').disabled = busy;
 }
 
@@ -4238,11 +4262,20 @@ const samePath = (a, b) => {
   return norm(a) === norm(b);
 };
 
+$('ppEngine').onchange = $('ppRework').onchange = () => {
+  const button = $('ppRecalculate');
+  button.dataset.armed = '0';
+  button.classList.remove('is-armed');
+  button.textContent = t('ppRecalculate');
+  renderPpSource();
+};
+
 $('ppSourcePath').oninput = () => renderPpSource();
 
 /** Switching recalculates every score in every profile, so it takes a second press to mean it. */
 async function switchPpSource(button, source, question) {
   if (!armed(button, question)) return;
+  button.innerHTML = button.dataset.label;
   button.dataset.armed = '0';
   button.classList.remove('is-armed');
   try {
@@ -4259,6 +4292,12 @@ $('ppSourceUse').onclick = () =>
 $('ppSourceRelease').onclick = () => switchPpSource($('ppSourceRelease'), '', t('ppSource.confirmRelease'));
 
 $('ppRecalculate').onclick = () => {
+  const current = ppCalculator.source?.source ?? '';
+  const selected = $('ppEngine').value === 'rosu' ? 'rosu-pp:' + $('ppRework').value
+    : current.startsWith('rosu-pp:') ? '' : current;
+  if (selected !== current || (!ppCalculator.version && selected.startsWith('rosu-pp:'))) {
+    return switchPpSource($('ppRecalculate'), selected, t('ppSource.confirmUse'));
+  }
   closeSettings();
   void runRecompute(true);
 };
@@ -5716,9 +5755,47 @@ function applyConfigOriginalMetadata() {
   void loadProfile();
 }
 
+function bindDimension(name, unit) {
+  const sliders = document.querySelectorAll(`[data-${name}]`);
+  const key = `osu-local-profiles.${name}`;
+
+  function apply(value) {
+    for (const slider of sliders) {
+      slider.value = value;
+      slider.style.setProperty('--fill', (100 * (slider.valueAsNumber - Number(slider.min)) / (Number(slider.max) - Number(slider.min))) + '%');
+    }
+    document.body.style.setProperty(`--${name}`, sliders[0].value + unit);
+    if (name === 'score-width') document.body.style.setProperty('--score-zoom', String(Math.min(1, 100 / sliders[0].valueAsNumber)));
+  }
+
+  let saved;
+  try {
+    saved = localStorage.getItem(key);
+  } catch {
+    // The slider still works when site storage is unavailable.
+  }
+  apply(saved ?? sliders[0].defaultValue);
+
+  for (const slider of sliders) {
+    slider.addEventListener('input', () => apply(slider.value));
+    slider.addEventListener('change', () => {
+      try {
+        localStorage.setItem(key, slider.value);
+      } catch {
+        // Keep the current value for this page.
+      }
+    });
+  }
+}
+
 /* ------------------------------------------------------------------ boot */
 
 applyExportMode();
+bindDimension('profile-width', '');
+bindDimension('corner-roundness', '');
+bindDimension('score-spacing', 'px');
+bindDimension('score-width', '%');
+bindDimension('score-padding', 'px');
 bindOsuFolders();
 await startLanguage();
 await loadState();

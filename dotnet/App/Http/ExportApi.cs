@@ -36,7 +36,7 @@ internal static partial class ExportApi
         var db = opts.Db;
         var profile = Profiles.Get(db, profileId)!;
         var settings = SettingsStore.Get(db, profileId, opts.Config.SettingsFallbacks());
-        var e = Eligibility.Of(settings, opts.StatusKnown);
+        var e = Eligibility.Of(settings, opts.StatusKnown, opts.CalculatorVersion);
         var now = DateTime.Now;
         // Whatever the profile is called, bar what a file name cannot hold on some system.
         var cleaned = Js.Trim(UnsafeInFileName().Replace(profile.Name, "-"));
@@ -61,7 +61,7 @@ internal static partial class ExportApi
         var db = opts.Db;
         var profile = Profiles.Get(db, profileId)!;
         var settings = SettingsStore.Get(db, profileId, opts.Config.SettingsFallbacks());
-        var e = Eligibility.Of(settings, opts.StatusKnown);
+        var e = Eligibility.Of(settings, opts.StatusKnown, opts.CalculatorVersion);
         var modes = new double[] { 0, 1, 2, 3 }.Select(mode =>
         {
             var stats = Stats.Compute(db, profileId, mode, e);

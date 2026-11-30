@@ -186,7 +186,7 @@ internal static class StateApi
             unsubmittedAttempts = Stats.UnsubmittedAttemptCount(db, profileId),
             sharing = new { canScreenshot = Browsers.Find() is not null },
             defaultMode = Stats.MostRecentMode(db, profileId),
-            modesWithPlays = Stats.ModesWithPlays(db, profileId, Eligibility.Of(settings, opts.StatusKnown)),
+            modesWithPlays = Stats.ModesWithPlays(db, profileId, Eligibility.Of(settings, opts.StatusKnown, opts.CalculatorVersion)),
             // A brand-new install's one-time offer to import from an osu! account.
             welcome = db.Exists("SELECT 1 AS hit FROM kv WHERE key = ?", "welcomePending"),
             // An install from before star ratings were hidden, not yet told.

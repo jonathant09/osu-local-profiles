@@ -830,3 +830,13 @@ as on osu!'s own site.
   never names the one it was played in.
 - **osu!stable's unfinished plays aren't counted.** See [osu!stable is
   different](#osustable-is-different).
+
+### Historical osu!standard pp
+
+In Settings → Calculator, select rosu-pp, choose a month, and confirm the recalculation.
+The selected formula applies across profiles. Other rulesets and unsupported mod settings
+cannot receive pp with this calculator. Select osu! to switch back to the bundled release
+or build a calculator from an osu! source folder.
+
+Packages include the Rust helper. In a source checkout, build it once with
+`cargo build --release --locked --manifest-path tools/RosuCalculator/Cargo.toml`.

@@ -23,7 +23,7 @@ internal static class Startup
     {
         tracker.Score += s =>
         {
-            var rules = Eligibility.Of(SettingsStore.Get(db, tracker.ProfileId), tracker.Beatmaps.KnowsStatus);
+            var rules = Eligibility.Of(SettingsStore.Get(db, tracker.ProfileId), tracker.Beatmaps.KnowsStatus, tracker.CalculatorVersion);
             var counted = s.Ranked || (rules.IncludeUnrankedMods && s.MapRanked);
             var shownPp = rules.PreferStrippedPp && s.PpNomod is not null ? s.PpNomod : s.Pp;
             var pp = shownPp is null ? (s.MapRanked ? "  --  " : " unrkd") : $"{F(shownPp.Value, 0),4}pp{(counted ? " " : "*")}";
@@ -178,7 +178,7 @@ internal static class Startup
     public static async Task Banner(Database db, PlayTracker tracker, Profile active, bool fromTray)
     {
         var settings = SettingsStore.Get(db, active.Id);
-        var standing = Stats.Compute(db, active.Id, 0, Eligibility.Of(settings, tracker.Beatmaps.KnowsStatus));
+        var standing = Stats.Compute(db, active.Id, 0, Eligibility.Of(settings, tracker.Beatmaps.KnowsStatus, tracker.CalculatorVersion));
         var rank = Ranks.Estimate(standing.TotalPp, 0);
         Console.WriteLine($"\n  Tracking \"{active.Name}\"");
         Console.WriteLine($"  {standing.Playcount} play(s), {F(standing.TotalPp, 0)}pp{(rank is null ? ", unranked" : $", around #{Grouped(rank.Rank)}")}, level {standing.Level.Current}");

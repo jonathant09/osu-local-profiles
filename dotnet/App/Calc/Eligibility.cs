@@ -17,7 +17,8 @@ internal sealed record Eligibility(
     int[] ExtraMapStatuses,
     string Scoring,
     bool CountUnresolved,
-    bool CountUnsubmitted)
+    bool CountUnsubmitted,
+    string? Rework = null)
 {
     /// <summary>osu!'s own rules: ranked and approved maps, ranked mods, nothing else.</summary>
     public static readonly Eligibility Vanilla = new(false, false, [], "lazer", false, false);
@@ -26,14 +27,16 @@ internal sealed record Eligibility(
     /// False when nothing on the machine can say whether a beatmap is ranked (osu!stable with no
     /// lazer). Every beatmap then counts, rather than pricing the profile at zero.
     /// </param>
-    public static Eligibility Of(ProfileSettings settings, bool statusKnown = true) => new(
+    public static Eligibility Of(ProfileSettings settings, bool statusKnown = true, string? version = null) => new(
         IncludeUnrankedMods: settings.IncludeUnrankedMods,
         // Only meaningful while unranked mods are being counted at all.
         PreferStrippedPp: settings.IncludeUnrankedMods && settings.UnrankedModPp == "without-the-mod",
         ExtraMapStatuses: MapStatuses(settings.IncludeUnrankedMaps),
         Scoring: settings.Scoring == "classic" ? "classic" : "lazer",
         CountUnresolved: !statusKnown,
-        CountUnsubmitted: settings.CountUnsubmittedAttempts);
+        CountUnsubmitted: settings.CountUnsubmittedAttempts,
+        Rework: version?.StartsWith("rosu-pp ", StringComparison.Ordinal) == true &&
+            RosuCalculator.Reworks.Contains(version[8..]) ? version : null);
 
     /// <summary>
     /// The setting's status names as osu!'s numbers: unknown names dropped, duplicates collapsed,
@@ -53,8 +56,15 @@ internal sealed record Eligibility(
     public static string VisibleSql(string alias = "s") => $"{alias}.hidden_at IS NULL";
 
     /// <summary>The pp column to rank and weight by.</summary>
-    public static string PpColumn(Eligibility e, string alias = "s") =>
-        e.PreferStrippedPp ? $"COALESCE({alias}.pp_nomod, {alias}.pp)" : $"{alias}.pp";
+    public static string PpColumn(Eligibility e, string alias = "s")
+    {
+        var pp = e.PreferStrippedPp ? $"COALESCE({alias}.pp_nomod, {alias}.pp)" : $"{alias}.pp";
+        // Imported pp and plays whose files went missing retain their original provenance.
+        // Only values from the selected formula can contribute to a historical total.
+        return e.Rework is { } rework
+            ? $"CASE WHEN {alias}.pp_version = '{rework}' THEN {pp} END"
+            : $"CASE WHEN {alias}.pp_source IS NOT 'rosu-pp' THEN {pp} END";
+    }
 
     /// <summary>The score column on the profile's scale, falling back to what the replay carried.</summary>
     public static string ScoreColumn(Eligibility e, string alias = "s")

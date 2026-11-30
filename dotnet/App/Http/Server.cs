@@ -398,7 +398,7 @@ internal static partial class Server
                 var ownerSettings = SettingsFor(owner.Id);
                 // A score priced before breakdowns were kept is recalculated here in the Node app;
                 // that waits for the pp helper (phase 3).
-                if (Scores.Detail(db, owner.Id, id, Eligibility.Of(ownerSettings, opts.StatusKnown)) is not { } detail)
+                if (Scores.Detail(db, owner.Id, id, Eligibility.Of(ownerSettings, opts.StatusKnown, opts.CalculatorVersion)) is not { } detail)
                 {
                     await Json(context, new { error = $"there is no score {Js.NumberToString(number)}" }, 404);
                     return;

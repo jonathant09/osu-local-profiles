@@ -16,7 +16,7 @@
  */
 .band {
   width: 100%;
-  max-width: var(--container);
+  max-width: var(--profile-container);
   margin: 0 auto;
   padding-left: var(--gutter);
   padding-right: var(--gutter);
@@ -24,7 +24,7 @@
 
 .band__inner {
   width: 100%;
-  max-width: var(--container);
+  max-width: var(--profile-container);
   margin: 0 auto;
 }
 
@@ -43,8 +43,11 @@
  */
 .profile-info {
   width: 100%;
-  max-width: var(--container);
+  max-width: var(--profile-container);
   margin: 0 auto;
+}
+
+.profile-info__details {
   background-color: hsl(var(--hsl-b3));
 }
 
@@ -219,7 +222,7 @@
 .profile-info--cover-collapsed .profile-info__avatar {
   width: 65px;
   height: 65px;
-  border-radius: 20px;
+  border-radius: calc(20px * var(--corner-roundness, 100) / 100);
   align-self: flex-end;
   margin-bottom: 10px;
 }
@@ -252,7 +255,7 @@
   flex: none;
   width: 65px;
   height: 65px;
-  border-radius: 20px;
+  border-radius: calc(20px * var(--corner-roundness, 100) / 100);
   overflow: hidden;
   box-shadow: var(--box-shadow);
   background-color: hsl(var(--hsl-b5));
@@ -337,7 +340,7 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 3px;
+  border-radius: calc(3px * var(--corner-roundness, 100) / 100);
   position: relative;
   filter: saturate(1.1);
   display: block;
@@ -376,7 +379,7 @@
   .profile-info__avatar {
     width: 120px;
     height: 120px;
-    border-radius: 40px;
+    border-radius: calc(40px * var(--corner-roundness, 100) / 100);
     align-self: flex-end;
     margin-bottom: 10px;
   }
@@ -484,7 +487,7 @@
   align-items: baseline;
   max-width: calc(100vw - 24px);
   padding: 10px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background-color: hsl(var(--hsl-b6));
   color: hsl(var(--hsl-c1));
   box-shadow: 0 2px 12px rgb(0 0 0 / 50%);
@@ -530,7 +533,7 @@
   width: max-content;
   max-width: min(560px, calc(100vw - 36px));
   padding: 10px 10px 10px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   border-left: 4px solid var(--yellow);
   background-color: hsl(var(--hsl-b5));
   color: hsl(var(--hsl-c1));
@@ -1284,7 +1287,7 @@
 /* daily-challenge-popup.less */
 .daily-challenge-popup {
   background: hsl(var(--hsl-b4));
-  border-radius: 20px;
+  border-radius: calc(20px * var(--corner-roundness, 100) / 100);
   font-size: var(--fs-normal);
 }
 
@@ -1328,7 +1331,7 @@
 /* matchmaking-popup.less */
 .matchmaking-popup {
   background: hsl(var(--hsl-b4));
-  border-radius: 20px;
+  border-radius: calc(20px * var(--corner-roundness, 100) / 100);
   font-size: var(--fs-normal);
   padding: 15px;
   gap: 10px;
@@ -1799,6 +1802,7 @@
 /* ======================================================================== */
 
 .page-mode {
+  border-radius: 0 0 var(--radius-large) var(--radius-large);
   background-color: hsl(var(--hsl-b5));
   color: #ccc;
   font-size: var(--fs-title-small);
@@ -1830,7 +1834,7 @@
   gap: 10px;
   grid-template-columns: minmax(0, 1fr);
   padding: 10px 0;
-  max-width: calc(var(--container) + 20px);
+  max-width: calc(var(--profile-container) + 20px);
   margin: 0 auto;
 }
 
@@ -1920,7 +1924,7 @@
 }
 
 .play-detail {
-  --border-radius: 10px;
+  --border-radius: var(--radius-large);
   --bg: hsl(var(--hsl-b3));
   --bg-main: hsl(var(--hsl-b2));
   border-radius: var(--border-radius);
@@ -1930,7 +1934,9 @@
   font-size: var(--fs-normal);
   min-height: 60px;
   position: relative;
-  margin: 2px 0;
+  width: min(100%, var(--score-width, 100%));
+  zoom: var(--score-zoom, 1);
+  margin: calc(var(--score-spacing, 4px) / 2) auto;
 }
 
 /* A score row opens its card when clicked (web/js/main.js), as osu-web's row links to the score. */
@@ -1939,7 +1945,7 @@
 }
 
 .play-detail__group {
-  padding: 10px 20px;
+  padding: calc(5px + var(--score-padding, 5px)) 20px;
   position: relative;
 }
 
@@ -2155,11 +2161,10 @@
 
 /*
  * The beatmap's cover behind the whole row (issues #38, #45 and #46), one picture rather than a
- * box behind each part: the row's own parts go see-through. Over it is the page's darkest colour
- * at Settings' dim (the row's own grey washed the art's colours out), darkening gradually into the
- * row's own colour across the whole row, so the art still shows faintly at the right. On a wide
- * page the pp block keeps a mostly solid colour, with its chevron notch cut out so the art points
- * into it. The cover is blurred as Settings says, and grown by the blur so its soft edge falls
+ * box behind each part: the row's own parts go see-through, and the pp's notch with them. Over it
+ * is the page's darkest colour at Settings' dim (the row's own grey washed the art's colours out),
+ * fading into the row's own colour towards the pp, as the pp calculator fades its beatmaps the
+ * other way. The cover is blurred as Settings says, and grown by the blur so its soft edge falls
  * outside the row.
  */
 .play-detail.play-detail--cover,
@@ -2195,11 +2200,7 @@
 .play-detail--cover::after {
   z-index: -1;
   inset: 0;
-  background: linear-gradient(
-    to right,
-    hsla(var(--hsl-b6), var(--cover-alpha)) 25%,
-    hsla(var(--cover-fade), calc(var(--cover-alpha) + (1 - var(--cover-alpha)) * 0.9)) 100%
-  );
+  background: linear-gradient(to right, hsla(var(--hsl-b6), var(--cover-alpha)) 20%, hsl(var(--cover-fade)) 85%);
 }
 
 .play-detail--cover .play-detail__group--top {
@@ -2267,7 +2268,7 @@
   .play-detail__group--top {
     flex: 1;
     border-radius: var(--border-radius) 0 0 var(--border-radius);
-    padding: 5px 20px 5px 20px;
+    padding: var(--score-padding, 5px) 20px;
   }
 
   .play-detail__group--bottom {
@@ -2287,14 +2288,14 @@
    * second line, so their accuracy floated 9px above the pp sitting beside it.
    */
   .play-detail__score-detail {
-    padding: 5px 10px;
+    padding: var(--score-padding, 5px) 10px;
     background-color: var(--bg-main);
     align-items: center;
   }
 
   .play-detail__mods {
     max-width: 400px;
-    padding: 5px 10px;
+    padding: var(--score-padding, 5px) 10px;
     order: -1;
     background-color: var(--bg-main);
   }
@@ -2306,7 +2307,7 @@
   /* After the mods, which come first on a wide page, and before the accuracy. */
   .play-detail__hits {
     order: -1;
-    padding: 5px 10px;
+    padding: var(--score-padding, 5px) 10px;
     background-color: var(--bg-main);
   }
 
@@ -2319,7 +2320,7 @@
     justify-content: center;
     align-items: center;
     position: relative;
-    padding: 5px 20px 5px 30px;
+    padding: var(--score-padding, 5px) 20px var(--score-padding, 5px) 30px;
     min-width: 110px;
     background: var(--bg);
     border-radius: 0 var(--border-radius) var(--border-radius) 0;
@@ -2334,19 +2335,6 @@
     top: 0;
     background-color: var(--bg-main);
     clip-path: polygon(0% 0%, 100% 50%, 0% 100%);
-  }
-
-  /*
-   * Over a cover the notch is cut out of the pp block instead of painted on it, so the art
-   * itself is the arrow. A little of the art shows through the block too.
-   */
-  .play-detail--cover .play-detail__pp {
-    background: hsla(var(--cover-fade), 0.85);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
-  }
-
-  .play-detail--cover .play-detail__pp::before {
-    content: none;
   }
 }
 
@@ -2721,7 +2709,7 @@
   left: 0;
   margin: 5px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background-color: hsl(var(--hsl-b6));
   display: flex;
   flex-direction: column;
@@ -2847,7 +2835,7 @@
   left: 0;
   margin: 5px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background-color: hsl(var(--hsl-b6));
   font-size: var(--fs-normal);
   display: flex;
@@ -2910,7 +2898,7 @@
   width: 100%;
   text-align: left;
   padding: 9px 11px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   font-size: var(--fs-title-small);
 }
 
@@ -3196,7 +3184,7 @@
   flex: none;
   width: var(--medal-w);
   height: calc(var(--medal-w) * 118 / 110);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner-roundness, 100) / 100);
 }
 
 .badge-achievement--listing,
@@ -3256,7 +3244,7 @@
  * medal. Positioned in window coordinates by main.js, so it escapes every panel.
  */
 .medal-tooltip {
-  --border-radius: 32px;
+  --border-radius: calc(32px * var(--corner-roundness, 100) / 100);
   --padding-x: 16px;
   position: fixed;
   z-index: 60;
@@ -3369,7 +3357,7 @@
   margin: 0 0 16px;
   padding: 8px 11px;
   border-left: 3px solid var(--rank-b);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   background-color: hsl(var(--hsl-b5));
   color: hsl(var(--hsl-l1));
   font-size: var(--fs-normal-2);
@@ -3672,7 +3660,7 @@
 .identity-image__preview--avatar {
   width: 74px;
   height: 74px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--corner-roundness, 100) / 100);
 }
 
 .identity-image__preview--avatar img {
@@ -3782,7 +3770,7 @@
 .identity-candidate__avatar {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner-roundness, 100) / 100);
   object-fit: cover;
   background-color: hsl(var(--hsl-b6));
   flex: none;
@@ -3843,7 +3831,7 @@
   width: 100%;
   text-align: left;
   padding: 8px 11px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   font-size: var(--fs-normal-2);
 }
 
@@ -3897,6 +3885,20 @@
  * section's right padding, so the row runs as close to the right edge as to the left.
  */
 @media (min-width: 900px) {
+  /* The menu sits outside the row. Clip just the artwork to the row's rounded edge. */
+  .play-detail.play-detail--cover,
+  .play-detail.play-detail--cover:hover {
+    overflow: visible;
+  }
+
+  .play-detail--cover::before {
+    clip-path: inset(calc(var(--cover-blur, 0px) * 2) round var(--border-radius));
+  }
+
+  .play-detail--cover::after {
+    clip-path: inset(0 round var(--border-radius));
+  }
+
   .play-detail__menu {
     position: absolute;
     top: 0;
@@ -4096,7 +4098,7 @@
 .modal .warn {
   background-color: hsl(0, 35%, 18%);
   border-left: 3px solid var(--rank-d);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   padding: 10px 12px;
   color: hsl(var(--hsl-c1));
   font-size: var(--fs-normal-2);
@@ -4270,7 +4272,7 @@
   color: hsl(var(--hsl-l1));
 }
 
-.field input {
+.field input:not([type="checkbox"]) {
   background-color: hsl(var(--hsl-b6));
   color: hsl(var(--hsl-c1));
   border: 1px solid hsl(var(--hsl-b3));
@@ -4416,13 +4418,6 @@
   color-scheme: dark;
 }
 
-.setting .field input[type="checkbox"] {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  accent-color: hsl(var(--hsl-h2));
-}
-
 /*
  * A group of choices cannot sit in `.field`'s right-hand column -- there are six of them and
  * the labels are words, not values -- so that field stacks instead.
@@ -4447,13 +4442,6 @@
   cursor: pointer;
 }
 
-.checkgroup__item input {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  accent-color: hsl(var(--hsl-h2));
-}
-
 /* A setting whose enabling toggle is off: still readable, visibly not in play. */
 .setting--inactive {
   opacity: 0.45;
@@ -4468,7 +4456,7 @@
   margin: 0 0 10px;
   padding: 8px 11px;
   border-left: 3px solid var(--rank-b);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   background-color: hsl(var(--hsl-b5));
   color: hsl(var(--hsl-l1));
   font-size: var(--fs-normal-2);
@@ -5084,14 +5072,14 @@
 .pp-calc__slider::-webkit-slider-runnable-track,
 .setting__slider::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner-roundness, 100) / 100);
   background: linear-gradient(to right, hsl(var(--hsl-h2)) var(--fill), hsl(var(--hsl-b6)) var(--fill));
 }
 
 .pp-calc__slider::-moz-range-track,
 .setting__slider::-moz-range-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner-roundness, 100) / 100);
   background: linear-gradient(to right, hsl(var(--hsl-h2)) var(--fill), hsl(var(--hsl-b6)) var(--fill));
 }
 
@@ -5487,7 +5475,7 @@
  */
 .site-footer {
   width: 100%;
-  max-width: var(--container);
+  max-width: var(--profile-container);
   margin: 0 auto;
   padding: 24px var(--gutter) 40px;
   display: flex;
@@ -5550,7 +5538,7 @@
   position: relative;
   height: 100px;
   min-width: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background-color: hsl(var(--hsl-b2));
   font-size: var(--fs-normal);
   /* The page's 1.5 would make five rows taller than the card: title, artist, mapper, the
@@ -5656,7 +5644,7 @@
   position: relative;
   width: var(--play-width);
   flex: none;
-  border-radius: 9px 0 0 9px;
+  border-radius: calc(9px * var(--corner-roundness, 100) / 100) 0 0 calc(9px * var(--corner-roundness, 100) / 100);
   background-color: var(--play-bg);
   transition: var(--transition);
 }
@@ -5771,7 +5759,7 @@
   display: flex;
   flex-direction: column;
   padding: 4px 10px 6px;
-  border-radius: 9px 0 0 9px;
+  border-radius: calc(9px * var(--corner-roundness, 100) / 100) 0 0 calc(9px * var(--corner-roundness, 100) / 100);
   background: var(--info-bg);
   transition: var(--transition);
 }
@@ -5905,7 +5893,7 @@
   position: relative;
   flex: none;
   width: var(--menu-container-width);
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--radius-large) var(--radius-large) 0;
   background-color: var(--menu-bg);
   transition: var(--transition);
 }
@@ -6021,7 +6009,7 @@ a.beatmapset-badge--spotlight:hover {
   position: absolute;
   z-index: 30;
   padding: 10px 0;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--radius-large) var(--radius-large);
   background-color: hsl(var(--hsl-b2));
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
@@ -6034,7 +6022,7 @@ a.beatmapset-badge--spotlight:hover {
   width: 100%;
   height: calc(100% + 100px);
   border: 2px solid hsl(var(--hsl-h1));
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   pointer-events: none;
 }
 
@@ -6470,7 +6458,7 @@ a.beatmapset-badge--spotlight:hover {
   width: 100%;
   height: 120px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background-color: hsl(var(--hsl-b4));
 }
 
@@ -6522,7 +6510,7 @@ a.beatmapset-badge--spotlight:hover {
 .user-card__avatar {
   width: 100%;
   height: 100%;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner-roundness, 100) / 100);
   overflow: hidden;
   background-color: hsl(var(--hsl-b4));
 }
@@ -6552,7 +6540,7 @@ a.beatmapset-badge--spotlight:hover {
 
 .user-card__icon--flag .flag-country {
   position: relative;
-  border-radius: 3px;
+  border-radius: calc(3px * var(--corner-roundness, 100) / 100);
 }
 
 .user-card__username-row {
@@ -7320,7 +7308,7 @@ body:has(#audioPlayer[data-audio-visible="1"]) .toast {
 .bbcode pre {
   margin: 0;
   padding: 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-base);
   white-space: pre-wrap;
   background-color: hsl(var(--hsl-b5));
   font: inherit;
@@ -7328,7 +7316,7 @@ body:has(#audioPlayer[data-audio-visible="1"]) .toast {
 
 .bbcode code {
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-base);
   background-color: hsl(var(--hsl-b5));
 }
 
@@ -7359,7 +7347,7 @@ body:has(#audioPlayer[data-audio-visible="1"]) .toast {
 .bbcode__notice {
   padding: 10px;
   border: 2px solid hsl(var(--hsl-b1));
-  border-radius: 4px;
+  border-radius: var(--radius-base);
   background-color: hsl(var(--hsl-b5));
 }
 
@@ -7890,7 +7878,7 @@ s.bbcode-editor__glyph {
   margin-bottom: 10px;
   padding: 7px 10px;
   border-left: 3px solid hsl(var(--hsl-h1));
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   background-color: hsl(var(--hsl-b5));
   color: hsl(var(--hsl-c1));
   font-size: var(--fs-normal-2);
@@ -8023,7 +8011,7 @@ s.bbcode-editor__glyph {
   margin-top: 10px;
   padding: 7px 10px;
   border-left: 3px solid hsl(var(--hsl-h2));
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   background-color: hsl(var(--hsl-b5));
   color: hsl(var(--hsl-c2));
   font-size: var(--fs-normal-2);
@@ -8052,7 +8040,7 @@ s.bbcode-editor__glyph {
   left: 0;
   right: 0;
   height: 4px;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner-roundness, 100) / 100);
   background-color: hsl(var(--hsl-b6));
 }
 
@@ -8060,7 +8048,7 @@ s.bbcode-editor__glyph {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner-roundness, 100) / 100);
   background-color: hsl(var(--hsl-h2));
 }
 
@@ -8222,7 +8210,7 @@ s.bbcode-editor__glyph {
   display: block;
   padding: 3px;
   border: 1px dashed hsla(var(--hsl-b1), 0.9);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner-roundness, 100) / 100);
   background: none;
   line-height: 0;
   cursor: pointer;
@@ -8280,7 +8268,7 @@ s.bbcode-editor__glyph {
   display: block;
   width: 21px;
   height: 14px;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner-roundness, 100) / 100);
   object-fit: cover;
 }
 
@@ -8341,7 +8329,7 @@ s.bbcode-editor__glyph {
   width: 100%;
   text-align: left;
   padding: 7px 10px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   font-size: var(--fs-normal-2);
   color: hsl(var(--hsl-c2));
 }
@@ -8358,7 +8346,7 @@ s.bbcode-editor__glyph {
 .lang-menu .lang-option__flag {
   width: 21px;
   height: 14px;
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner-roundness, 100) / 100);
   object-fit: cover;
 }
 
@@ -8540,7 +8528,7 @@ s.bbcode-editor__glyph {
   gap: 4px;
 }
 
-.field--wide input {
+.field--wide input:not([type="checkbox"]) {
   width: 100%;
 }
 
@@ -8768,7 +8756,7 @@ s.bbcode-editor__glyph {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   overflow: hidden;
   background-color: hsl(var(--hsl-b5));
 }
@@ -8803,6 +8791,22 @@ s.bbcode-editor__glyph {
   gap: 8px 10px;
   margin: 4px 0 14px;
   font-size: var(--fs-normal);
+}
+
+.score-spacing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: hsl(var(--hsl-c1));
+  font-size: var(--fs-normal);
+}
+
+.score-spacing input {
+  width: 88px;
+}
+
+.export-mode .score-spacing {
+  display: none;
 }
 
 /* Pills, as the rest of the page's controls. */
@@ -9117,7 +9121,7 @@ s.bbcode-editor__glyph {
 .score-list__export a {
   display: block;
   padding: 9px 11px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--corner-roundness, 100) / 100);
   color: hsl(var(--hsl-c1));
   font-size: var(--fs-title-small);
   text-decoration: none;
@@ -9190,7 +9194,7 @@ s.bbcode-editor__glyph {
   width: 100%;
   min-width: 760px;
   border-collapse: separate;
-  border-spacing: 0 2px;
+  border-spacing: 0 calc(var(--score-spacing, 4px) / 2);
   font-size: var(--fs-normal-2);
 }
 

@@ -137,7 +137,7 @@ public static class Program
     /// below for the separate helper, and directly by the C# port of the app (docs/csharp-port.md,
     /// phase 3), so both answer with the same code.
     /// </summary>
-    public static string Respond(string line)
+    public static string Respond(string line, Func<string, long[], double[]>? rework = null)
     {
         try
         {
@@ -145,10 +145,10 @@ public static class Program
                           ?? throw new InvalidOperationException("empty request");
             object result = request.Type switch
             {
-                null => Calculate(request),
+                null => Calculate(request, rework),
                 "ranked" => Ranked(request),
                 "judgements" => Judgements(request),
-                "difficulty" => Difficulty(request),
+                "difficulty" => Difficulty(request, rework),
                 _ => throw new ArgumentException($"unknown request type {request.Type}"),
             };
             return JsonSerializer.Serialize(result, JsonOptions);
@@ -176,7 +176,21 @@ public static class Program
         return 0;
     }
 
-    private static object Calculate(Request request)
+    private static long RosuModBits(int mode, Ruleset ruleset, Mod[] mods, bool legacy)
+    {
+        if (mode != 0) throw new ArgumentException("The selected rosu-pp rework supports osu!standard.");
+        var bits = ruleset.ConvertToLegacyMods(mods);
+        var represented = ruleset.ConvertFromLegacyMods(bits).Select(m => m.Acronym).ToHashSet();
+        foreach (var mod in mods)
+        {
+            if (mod is ModClassic && (legacy || new APIMod(mod).Settings.Count == 0)) continue;
+            if (!represented.Contains(mod.Acronym) || new APIMod(mod).Settings.Count > 0)
+                throw new ArgumentException($"The selected rework cannot represent {mod.Acronym} with these settings.");
+        }
+        return (long)bits;
+    }
+
+    private static object Calculate(Request request, Func<string, long[], double[]>? rework)
     {
         var working = new ProcessorWorkingBeatmap(request.BeatmapPath);
 
@@ -208,14 +222,24 @@ public static class Program
 
         var legacyTotalScore = scoreInfo.LegacyTotalScore;
         if (request.IgnoreLegacyTotalScore) scoreInfo.LegacyTotalScore = null;
-        var performance = ruleset.CreatePerformanceCalculator()?.Calculate(scoreInfo, difficulty);
+        var performance = rework is null ? ruleset.CreatePerformanceCalculator()?.Calculate(scoreInfo, difficulty) : null;
+        double[]? historical = null;
+        if (rework is not null)
+        {
+            var bits = RosuModBits(scoreInfo.Ruleset.OnlineID, ruleset, scoreInfo.Mods, scoreInfo.IsLegacyScore);
+            long Hits(HitResult hit) => scoreInfo.Statistics.GetValueOrDefault(hit);
+            historical = rework(request.BeatmapPath, [(long)bits, scoreInfo.MaxCombo, Hits(HitResult.Great),
+                Hits(HitResult.Ok), Hits(HitResult.Meh), Hits(HitResult.Miss), scoreInfo.IsLegacyScore ? 0 : 1,
+                Hits(HitResult.SliderTailHit), Hits(HitResult.LargeTickHit), Hits(HitResult.SmallTickHit),
+                scoreInfo.LegacyTotalScore ?? 0, scoreInfo.Mods.Any(m => m is ModClassic) ? 1 : 0]);
+        }
         scoreInfo.LegacyTotalScore = legacyTotalScore;
 
         return new
         {
             ok = true,
             stripped,
-            stars = difficulty.StarRating,
+            stars = historical?[1] ?? difficulty.StarRating,
             maxCombo = difficulty.MaxCombo,
             // osu!'s own values, so they can be cross-checked against ours.
             accuracy = scoreInfo.Accuracy,
@@ -228,11 +252,15 @@ public static class Program
             legacyTotalScore = scoreInfo.LegacyTotalScore,
             isLegacy = scoreInfo.IsLegacyScore,
             mods = scoreInfo.Mods.Select(m => m.Acronym).ToArray(),
-            pp = performance?.Total,
+            pp = historical?[0] ?? performance?.Total,
             // The pp's own parts -- aim, speed, accuracy, flashlight and reading in
             // osu!standard -- under the names osu! displays them by. Total is left out: it is
             // `pp` above. The parts are not a plain sum of it; osu! combines them its own way.
-            breakdown = performance?.GetAttributesForDisplay()
+            breakdown = historical is not null
+                ? new[] { "Aim", "Speed", "Accuracy", "Flashlight", "Reading" }
+                    .Select((name, i) => new { key = name, name, pp = historical[i + 2] })
+                    .Where(part => part.pp != 0).ToArray()
+                : performance?.GetAttributesForDisplay()
                 .Where(a => a.PropertyName != nameof(performance.Total))
                 .Select(a => new { key = a.PropertyName, name = a.DisplayName, pp = a.Value })
                 .ToArray(),
@@ -278,7 +306,7 @@ public static class Program
     /// BPM, circles and sliders, and the ruleset's own difficulty settings (<c>GetBeatmapAttributesForDisplay</c>: mania's
     /// key count, and AR and OD as a rate mod makes them feel), each before and after the mods.
     /// </summary>
-    private static object Difficulty(Request request)
+    private static object Difficulty(Request request, Func<string, long[], double[]>? rework)
     {
         var ruleset = RulesetFor(request.Ruleset);
         var working = new ProcessorWorkingBeatmap(request.BeatmapPath);
@@ -301,7 +329,10 @@ public static class Program
         return new
         {
             ok = true,
-            stars = attributes.StarRating,
+            stars = rework is null ? attributes.StarRating : rework(request.BeatmapPath,
+                [RosuModBits(request.Ruleset, ruleset, mods, false), attributes.MaxCombo, source.HitObjects.Count,
+                 0, 0, 0, 1, types.Count(t => t.HasFlag(LegacyHitObjectType.Slider)), 0, 0, 0,
+                 mods.Any(m => m is ModClassic) ? 1 : 0])[1],
             maxCombo = attributes.MaxCombo,
             // As osu-web's beatmapset page has it: from the start of the song to the end of its last object.
             lengthMs = BeatmapExtensions.CalculatePlayableBounds(playable.HitObjects).end / rate,

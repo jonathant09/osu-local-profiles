@@ -66,7 +66,7 @@ internal static class ProfileApi
         var db = opts.Db;
         var mode = Mode(request);
         var settings = SettingsStore.Get(db, profileId, opts.Config.SettingsFallbacks());
-        var e = Eligibility.Of(settings, opts.StatusKnown);
+        var e = Eligibility.Of(settings, opts.StatusKnown, opts.CalculatorVersion);
         var favorites = new FavoriteScope(profileId, opts.Config["sharedFavorites"] is { ValueKind: System.Text.Json.JsonValueKind.True });
 
         var rulesKey = $"{profileId}:{Js.NumberToString(mode)}:{JsonText.Stringify(e)}";
