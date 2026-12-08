@@ -203,7 +203,7 @@ than `package.json`'s, it's unreleased: add to it and use its version.
 
 ### 5. Commit and check
 
-Commits, each ending in a `Co-Authored-By:` trailer for the model you are, as earlier commits do:
+Commits, with no `Co-Authored-By:` trailer or other agent attribution (AGENTS.md):
 
 - a rework: `feat(pp): osu! <version>, with the <Month Year> pp rework`
 - a refresh: `chore: rank curves from data.ppy.sh's <dump> dump`
