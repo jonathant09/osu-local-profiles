@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy - osu! local profiles</title>
+<style>
+  body { max-width: 720px; margin: 40px auto; padding: 0 20px; font-family: system-ui, sans-serif; line-height: 1.6; color: #e6dfe3; background: #2a2226; }
+  a { color: #ff8ac0; }
+  h1, h2 { color: #fff; }
+</style>
+</head>
+<body>
+<h1>Privacy policy</h1>
+<p><b>osu! local profiles</b> is a free, open-source app that runs on your own computer
+(<a href="https://github.com/jonathant09/osu-local-profiles">source code</a>). It has no server of its own:
+nothing you do in it is sent to its developer.</p>
+
+<h2>Google Drive backups</h2>
+<p>If you connect Google Drive, the app asks Google for access to <b>only the files it creates</b>
+(the <code>drive.file</code> permission). It cannot see, read or change anything else in your Drive.</p>
+<ul>
+  <li>It uploads backups of your profiles, made by the app on your computer, to a folder in your own Drive,
+      and deletes its own older backups so only the latest few are kept.</li>
+  <li>The sign-in it gets from Google is stored only on your computer, in the app's data folder.</li>
+  <li>Your Google data is not sent anywhere else, not shared with anyone, and not used for anything but these backups.</li>
+  <li>To stop it, press <b>Disconnect</b> in the app, or remove its access at
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+      Backups already in your Drive stay there until you delete them.</li>
+</ul>
+<p>The app's use of information received from Google APIs adheres to the
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+including the Limited Use requirements.</p>
+
+<h2>GitHub Pages publishing</h2>
+<p>If you connect GitHub, the app publishes your profile page to a repository on <b>your own</b> GitHub account,
+only when you ask it to (or after each new score, if you turn that on). The sign-in GitHub gives it is stored only
+on your computer. Remove it any time with <b>Disconnect</b> in the app, or at
+<a href="https://github.com/settings/applications">github.com/settings/applications</a>.</p>
+
+<h2>Everything else</h2>
+<p>Your scores, replays and settings stay on your computer. The app only contacts other services when you ask it to,
+as listed in its <a href="https://github.com/jonathant09/osu-local-profiles#readme">README</a>.</p>
+
+<h2>Contact</h2>
+<p>Questions: open an issue at <a href="https://github.com/jonathant09/osu-local-profiles/issues">github.com/jonathant09/osu-local-profiles/issues</a>.</p>
+</body>
+</html>
