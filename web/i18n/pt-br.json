@@ -1185,15 +1185,15 @@
   "import.autoUpdateStats": "Atualizar automaticamente as estatísticas importadas do osu! (diariamente quando estiver online)",
   "import.followers": "Seguidores",
   "import.previewFollowers": "{count} seguidores",
-  "import.previewMappingFollowers": "{count} seguidores de mapping",
-  "import.previewReplaysWatched": "{count} replays assistidos",
+  "import.previewMappingFollowers": "{count} seguidores do mapper",
+  "import.previewReplaysWatched": "{count} replays assistidos por outras pessoas",
   "import.unranked": "Não ranqueado",
-  "import.mappingFollowers": "Seguidores de mapping",
+  "import.mappingFollowers": "Seguidores do mapper",
   "import.profileStats": "Estatísticas do perfil",
   "rank.sourceOsuGlobal": "Ranking global informado pelo osu! na cópia importada do perfil.",
   "rank.sourceOsuCountry": "Ranking do país informado pelo osu! na cópia importada do perfil.",
   "profile.followers": "Seguidores",
-  "profile.mappingFollowers": "Seguidores de mapping",
+  "profile.mappingFollowers": "Seguidores do mapper",
   "profile.followersAccessible": "Seguidores: {count}",
-  "profile.mappingFollowersAccessible": "Seguidores de mapping: {count}"
+  "profile.mappingFollowersAccessible": "Seguidores do mapper: {count}"
 }

@@ -1215,15 +1215,15 @@
   "import.autoUpdateStats": "在线时每天自动从 osu! 刷新导入的统计数据",
   "import.followers": "关注者",
   "import.previewFollowers": "{count} 位关注者",
-  "import.previewMappingFollowers": "{count} 位谱师关注者",
+  "import.previewMappingFollowers": "{count} 位谱师的关注者",
   "import.previewReplaysWatched": "其他人观看的回放：{count} 次",
   "import.unranked": "未排名",
-  "import.mappingFollowers": "谱师关注者",
+  "import.mappingFollowers": "谱师的关注者",
   "import.profileStats": "个人资料统计",
   "rank.sourceOsuGlobal": "osu! 在导入的个人资料快照中提供的全球排名。",
   "rank.sourceOsuCountry": "osu! 在导入的个人资料快照中提供的国家排名。",
   "profile.followers": "关注者",
-  "profile.mappingFollowers": "谱师关注者",
+  "profile.mappingFollowers": "谱师的关注者",
   "profile.followersAccessible": "关注者：{count}",
-  "profile.mappingFollowersAccessible": "谱师关注者：{count}"
+  "profile.mappingFollowersAccessible": "谱师的关注者：{count}"
 }

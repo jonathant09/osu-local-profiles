@@ -1223,15 +1223,15 @@
   "import.autoUpdateStats": "Автоматически обновлять импортированную статистику из osu! (ежедневно при подключении)",
   "import.followers": "Подписчики",
   "import.previewFollowers": "Подписчиков: {count}",
-  "import.previewMappingFollowers": "Подписчиков-мапперов: {count}",
+  "import.previewMappingFollowers": "Подписчиков маппера: {count}",
   "import.previewReplaysWatched": "Повторы, просмотренные другими: {count}",
   "import.unranked": "Без ранга",
-  "import.mappingFollowers": "Подписчики-мапперы",
+  "import.mappingFollowers": "Подписчики маппера",
   "import.profileStats": "Статистика профиля",
   "rank.sourceOsuGlobal": "Глобальный ранг, указанный osu! в импортированном снимке профиля.",
   "rank.sourceOsuCountry": "Ранг в стране, указанный osu! в импортированном снимке профиля.",
   "profile.followers": "Подписчики",
-  "profile.mappingFollowers": "Подписчики-мапперы",
+  "profile.mappingFollowers": "Подписчики маппера",
   "profile.followersAccessible": "Подписчики: {count}",
-  "profile.mappingFollowersAccessible": "Подписчики-мапперы: {count}"
+  "profile.mappingFollowersAccessible": "Подписчики маппера: {count}"
 }

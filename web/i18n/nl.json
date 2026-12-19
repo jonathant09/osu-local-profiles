@@ -1156,15 +1156,15 @@
   "import.autoUpdateStats": "Geïmporteerde statistieken automatisch vernieuwen vanuit osu! (dagelijks wanneer online)",
   "import.followers": "Volgers",
   "import.previewFollowers": "{count} volgers",
-  "import.previewMappingFollowers": "{count} mappingvolgers",
-  "import.previewReplaysWatched": "{count} bekeken replays",
+  "import.previewMappingFollowers": "{count} volgers van de mapper",
+  "import.previewReplaysWatched": "{count} replays bekeken door anderen",
   "import.unranked": "Niet gerankt",
-  "import.mappingFollowers": "Mappingvolgers",
+  "import.mappingFollowers": "Volgers van de mapper",
   "import.profileStats": "Profielstatistieken",
   "rank.sourceOsuGlobal": "Wereldrang die osu! vermeldde in de geïmporteerde profielmomentopname.",
   "rank.sourceOsuCountry": "Landrang die osu! vermeldde in de geïmporteerde profielmomentopname.",
   "profile.followers": "Volgers",
-  "profile.mappingFollowers": "Mappingvolgers",
+  "profile.mappingFollowers": "Volgers van de mapper",
   "profile.followersAccessible": "Volgers: {count}",
-  "profile.mappingFollowersAccessible": "Mappingvolgers: {count}"
+  "profile.mappingFollowersAccessible": "Volgers van de mapper: {count}"
 }

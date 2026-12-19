@@ -1172,15 +1172,15 @@
   "import.autoUpdateStats": "Opdater automatisk importerede statistikker fra osu! (dagligt, når du er online)",
   "import.followers": "Følgere",
   "import.previewFollowers": "{count} følgere",
-  "import.previewMappingFollowers": "{count} mapperfølgere",
-  "import.previewReplaysWatched": "{count} sete replays",
+  "import.previewMappingFollowers": "{count} følgere af mapperen",
+  "import.previewReplaysWatched": "{count} replays set af andre",
   "import.unranked": "Urangeret",
-  "import.mappingFollowers": "Mapperfølgere",
+  "import.mappingFollowers": "Mapperens følgere",
   "import.profileStats": "Profilstatistik",
   "rank.sourceOsuGlobal": "Global rang rapporteret af osu! i det importerede profilsnapshot.",
   "rank.sourceOsuCountry": "Landerang rapporteret af osu! i det importerede profilsnapshot.",
   "profile.followers": "Følgere",
-  "profile.mappingFollowers": "Mapperfølgere",
+  "profile.mappingFollowers": "Mapperens følgere",
   "profile.followersAccessible": "Følgere: {count}",
-  "profile.mappingFollowersAccessible": "Mapperfølgere: {count}"
+  "profile.mappingFollowersAccessible": "Mapperens følgere: {count}"
 }

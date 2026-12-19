@@ -1209,15 +1209,15 @@
   "import.autoUpdateStats": "Päivitä tuodut tilastot automaattisesti osu!:sta (päivittäin verkossa)",
   "import.followers": "Seuraajat",
   "import.previewFollowers": "{count} seuraajaa",
-  "import.previewMappingFollowers": "{count} mapper-seuraajaa",
-  "import.previewReplaysWatched": "{count} katsottua uusintaa",
+  "import.previewMappingFollowers": "{count} mapperin seuraajaa",
+  "import.previewReplaysWatched": "{count} muiden katsomaa uusintaa",
   "import.unranked": "Ei rankattu",
-  "import.mappingFollowers": "Mapper-seuraajat",
+  "import.mappingFollowers": "Mapperin seuraajat",
   "import.profileStats": "Profiilin tilastot",
   "rank.sourceOsuGlobal": "osu!:n tuontihetkellä ilmoittama maailmanlaajuinen sijoitus.",
   "rank.sourceOsuCountry": "osu!:n tuontihetkellä ilmoittama maakohtainen sijoitus.",
   "profile.followers": "Seuraajat",
-  "profile.mappingFollowers": "Mapper-seuraajat",
+  "profile.mappingFollowers": "Mapperin seuraajat",
   "profile.followersAccessible": "Seuraajat: {count}",
-  "profile.mappingFollowersAccessible": "Mapper-seuraajat: {count}"
+  "profile.mappingFollowersAccessible": "Mapperin seuraajat: {count}"
 }

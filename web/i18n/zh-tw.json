@@ -1213,15 +1213,15 @@
   "import.autoUpdateStats": "自動從 osu! 更新匯入的統計資料（連線時每日更新）",
   "import.followers": "追蹤者",
   "import.previewFollowers": "{count} 位追蹤者",
-  "import.previewMappingFollowers": "{count} 位譜師追蹤者",
+  "import.previewMappingFollowers": "{count} 位譜師的追蹤者",
   "import.previewReplaysWatched": "其他人觀看的重播：{count} 次",
   "import.unranked": "未排名",
-  "import.mappingFollowers": "譜師追蹤者",
+  "import.mappingFollowers": "譜師的追蹤者",
   "import.profileStats": "個人資料統計",
   "rank.sourceOsuGlobal": "osu! 在匯入的個人資料快照中提供的全球排名。",
   "rank.sourceOsuCountry": "osu! 在匯入的個人資料快照中提供的國家排名。",
   "profile.followers": "追蹤者",
-  "profile.mappingFollowers": "譜師追蹤者",
+  "profile.mappingFollowers": "譜師的追蹤者",
   "profile.followersAccessible": "追蹤者：{count}",
-  "profile.mappingFollowersAccessible": "譜師追蹤者：{count}"
+  "profile.mappingFollowersAccessible": "譜師的追蹤者：{count}"
 }

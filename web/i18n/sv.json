@@ -1183,15 +1183,15 @@
   "import.autoUpdateStats": "Uppdatera importerad statistik från osu! automatiskt (dagligen när du är online)",
   "import.followers": "Följare",
   "import.previewFollowers": "{count} följare",
-  "import.previewMappingFollowers": "{count} mappingföljare",
+  "import.previewMappingFollowers": "{count} följare av mappern",
   "import.previewReplaysWatched": "Repriser sedda av andra: {count}",
   "import.unranked": "Orankad",
-  "import.mappingFollowers": "Mappingföljare",
+  "import.mappingFollowers": "Mapperns följare",
   "import.profileStats": "Profilstatistik",
   "rank.sourceOsuGlobal": "Global rank som osu! angav i den importerade profilsnapshoten.",
   "rank.sourceOsuCountry": "Landsrank som osu! angav i den importerade profilsnapshoten.",
   "profile.followers": "Följare",
-  "profile.mappingFollowers": "Mappingföljare",
+  "profile.mappingFollowers": "Mapperns följare",
   "profile.followersAccessible": "Följare: {count}",
-  "profile.mappingFollowersAccessible": "Mappingföljare: {count}"
+  "profile.mappingFollowersAccessible": "Mapperns följare: {count}"
 }

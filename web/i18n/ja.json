@@ -1212,15 +1212,15 @@
   "import.autoUpdateStats": "osu!からインポートした統計を自動更新（オンライン時に毎日）",
   "import.followers": "フォロワー",
   "import.previewFollowers": "フォロワー {count}人",
-  "import.previewMappingFollowers": "マッピングフォロワー {count}人",
+  "import.previewMappingFollowers": "マッパーのフォロワー {count}人",
   "import.previewReplaysWatched": "他の人に視聴されたリプレイ {count}件",
   "import.unranked": "未ランク",
-  "import.mappingFollowers": "マッピングフォロワー",
+  "import.mappingFollowers": "マッパーのフォロワー",
   "import.profileStats": "プロフィール統計",
   "rank.sourceOsuGlobal": "インポートしたプロフィールのスナップショットでosu!が報告した世界ランク。",
   "rank.sourceOsuCountry": "インポートしたプロフィールのスナップショットでosu!が報告した国別ランク。",
   "profile.followers": "フォロワー",
-  "profile.mappingFollowers": "マッピングフォロワー",
+  "profile.mappingFollowers": "マッパーのフォロワー",
   "profile.followersAccessible": "フォロワー: {count}",
-  "profile.mappingFollowersAccessible": "マッピングフォロワー: {count}"
+  "profile.mappingFollowersAccessible": "マッパーのフォロワー: {count}"
 }

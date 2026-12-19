@@ -1207,15 +1207,15 @@
   "import.autoUpdateStats": "osu!에서 가져온 통계를 자동으로 새로 고침 (온라인일 때 매일)",
   "import.followers": "팔로워",
   "import.previewFollowers": "팔로워 {count}명",
-  "import.previewMappingFollowers": "매핑 팔로워 {count}명",
+  "import.previewMappingFollowers": "매퍼의 팔로워 {count}명",
   "import.previewReplaysWatched": "다른 사람이 시청한 리플레이 {count}개",
   "import.unranked": "랭크되지 않음",
-  "import.mappingFollowers": "매핑 팔로워",
+  "import.mappingFollowers": "매퍼의 팔로워",
   "import.profileStats": "프로필 통계",
   "rank.sourceOsuGlobal": "가져온 프로필 스냅샷에 osu!가 표시한 세계 랭크.",
   "rank.sourceOsuCountry": "가져온 프로필 스냅샷에 osu!가 표시한 국가 랭크.",
   "profile.followers": "팔로워",
-  "profile.mappingFollowers": "매핑 팔로워",
+  "profile.mappingFollowers": "매퍼의 팔로워",
   "profile.followersAccessible": "팔로워: {count}",
-  "profile.mappingFollowersAccessible": "매핑 팔로워: {count}"
+  "profile.mappingFollowersAccessible": "매퍼의 팔로워: {count}"
 }
