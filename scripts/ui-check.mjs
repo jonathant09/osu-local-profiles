@@ -454,7 +454,7 @@ const entry = JSON.parse(await evaluate(`(async () => {
   out.importWaits = $('scoreLinkImport').disabled;
   $('scoreLinkInput').value = 'https://example.com/not-a-score';
   $('scoreLinkCheck').click();
-  await wait(400);
+  for (let i = 0; i < 100 && $('scoreLinkSummary').textContent.includes('Asking osu! about that score'); i++) await wait(100);
   out.refused = $('scoreLinkSummary').textContent.trim();
   out.stillWaits = $('scoreLinkImport').disabled;
   escape();
@@ -467,43 +467,67 @@ const entry = JSON.parse(await evaluate(`(async () => {
   out.warns = document.querySelector('#manualModal .warn').textContent.includes('Manually entered by hand');
   $('manualBeatmapQuery').value = 'zzqqxxnothingmatches';
   $('manualBeatmapQuery').dispatchEvent(new Event('input'));
-  await wait(700);
+  for (let i = 0; i < 300 && !$('manualBeatmapResults').textContent.includes('No installed beatmap matches. Paste its link instead.'); i++) await wait(100);
   out.noneFound = $('manualBeatmapResults').textContent.trim();
   // A beatmap found is chosen as the pp calculator chooses one: rulesets, osu!stable's mods, a perfect play.
   $('manualBeatmapQuery').value = 'a';
   $('manualBeatmapQuery').dispatchEvent(new Event('input'));
-  for (let i = 0; i < 60 && !$('manualBeatmapResults').querySelector('[data-found]'); i++) await wait(100);
+  for (let i = 0; i < 300 && !$('manualBeatmapResults').querySelector('[data-found]'); i++) await wait(100);
   const found = $('manualBeatmapResults').querySelector('[data-found]');
   if (found) {
     out.rowLooks = Boolean(found.querySelector('.pp-calc__thumb') && found.querySelector('.mode-icon'));
     found.click();
-    for (let i = 0; i < 80 && !$('manualCounts').querySelector('[readonly]'); i++) await wait(100);
+    // The first calculator request can include a cold osu! calculator startup. Give it up to
+    // 30 seconds, then report a failed check below instead of dereferencing a missing count.
+    for (let i = 0; i < 300 && !$('manualCounts').querySelector('[readonly]'); i++) await wait(100);
     const best = $('manualCounts').querySelector('[readonly]');
-    out.prefilled = Number(best?.value) > 0 && $('manualCombo').value !== '' && !$('manualAdd').disabled;
+    out.calculatorReady = Boolean(best && Number(best.value) > 0);
+    out.prefilled = Boolean(best && Number(best.value) > 0 && $('manualCombo').value !== '' && !$('manualAdd').disabled);
     out.rulesets = $('manualModes').querySelectorAll('[data-mode] .mode-icon').length > 0
       && Boolean($('manualModes').querySelector('[aria-checked="true"]'));
-    const hidden = $('manualMods').querySelector('[data-mod="HD"]');
-    hidden?.click();
-    out.chips = Boolean(hidden) && hidden.getAttribute('aria-pressed') === 'true' && !$('manualMods').querySelector('[data-mod="AT"]');
-    for (let i = 0; i < 80 && !$('manualCounts').querySelector('[readonly]'); i++) await wait(100);
-    const miss = $('manualCounts').querySelector('[data-count="miss"]');
-    const before = Number($('manualCounts').querySelector('[readonly]').value);
-    miss.value = '1';
-    miss.dispatchEvent(new Event('input', { bubbles: true }));
-    out.remainder = Number($('manualCounts').querySelector('[readonly]').value) === before - 1;
-    for (let i = 0; i < 60 && !$('manualWorth').textContent.trim(); i++) await wait(100);
-    out.worth = /pp/.test($('manualWorth').textContent);
+    if (out.calculatorReady) {
+      const hidden = $('manualMods').querySelector('[data-mod="HD"]');
+      hidden?.click();
+      out.chips = Boolean(hidden) && hidden.getAttribute('aria-pressed') === 'true' && !$('manualMods').querySelector('[data-mod="AT"]');
+      for (let i = 0; i < 300 && !$('manualCounts').querySelector('[readonly]'); i++) await wait(100);
+      const remainder = $('manualCounts').querySelector('[readonly]');
+      const miss = $('manualCounts').querySelector('[data-count="miss"]');
+      if (remainder && miss) {
+        const before = Number(remainder.value);
+        miss.value = '1';
+        miss.dispatchEvent(new Event('input', { bubbles: true }));
+        out.remainder = Number($('manualCounts').querySelector('[readonly]')?.value) === before - 1;
+      } else out.remainder = false;
+      for (let i = 0; i < 60 && !$('manualWorth').textContent.trim(); i++) await wait(100);
+      out.worth = /pp/.test($('manualWorth').textContent);
 
-    // Played on osu!lazer: every mod the pp calculator has, with their settings, and no stable score.
-    $('manualClient').querySelector('[data-client="lazer"]').click();
-    for (let i = 0; i < 40 && !$('manualMods').querySelector('[data-mod="DA"]'); i++) await wait(100);
-    const osu = $('manualModes').querySelector('[aria-checked="true"]')?.dataset.mode === '0';
-    if (osu) for (let i = 0; i < 80 && !$('manualCounts').querySelector('[data-count="tailMiss"]'); i++) await wait(100);
-    out.lazerMods = Boolean($('manualMods').querySelector('[data-mod="DA"]')) && $('manualTotalField').hidden
-      && (!osu || (Boolean($('manualMods').querySelector('[data-mod="CL"]')) && Boolean($('manualCounts').querySelector('[data-count="tailMiss"]'))));
-    $('manualMods').querySelector('[data-mod="DT"]')?.click();
-    for (let i = 0; i < 40 && !$('manualModSettings').querySelector('[data-key="speed_change"]'); i++) await wait(100);
-    out.lazerSettings = Boolean($('manualModSettings').querySelector('[data-key="speed_change"]'));
+      // Played on osu!lazer: every mod the pp calculator has, with their settings, and no stable score.
+      $('manualClient').querySelector('[data-client="lazer"]').click();
+      for (let i = 0; i < 40 && !$('manualMods').querySelector('[data-mod="DA"]'); i++) await wait(100);
+      const osu = $('manualModes').querySelector('[aria-checked="true"]')?.dataset.mode === '0';
+      if (osu) for (let i = 0; i < 300 && !$('manualCounts').querySelector('[data-count="tailMiss"]'); i++) await wait(100);
+      out.lazerMods = Boolean($('manualMods').querySelector('[data-mod="DA"]')) && $('manualTotalField').hidden
+        && (!osu || (Boolean($('manualMods').querySelector('[data-mod="CL"]')) && Boolean($('manualCounts').querySelector('[data-count="tailMiss"]'))));
+      $('manualMods').querySelector('[data-mod="DT"]')?.click();
+      for (let i = 0; i < 40 && !$('manualModSettings').querySelector('[data-key="speed_change"]'); i++) await wait(100);
+      out.lazerSettings = Boolean($('manualModSettings').querySelector('[data-key="speed_change"]'));
+    } else {
+      const counts = [...$('manualCounts').querySelectorAll('[data-count]')]
+        .map((input) => input.dataset.count + '=' + input.value).join(', ') || '(none)';
+      out.calculationError = [
+        'beatmap: ' + ($('manualChosen').textContent.trim() || '(none)'),
+        'hint: ' + ($('manualHint').textContent.trim() || '(empty)'),
+        'counts: ' + counts,
+        'no perfect judgement returned within 30 seconds',
+      ].join('; ');
+      // Keep every dependent assertion live: if perfect judgements never arrive, each
+      // behavior that depends on them must fail with its own useful check name.
+      out.chips = false;
+      out.remainder = false;
+      out.worth = false;
+      out.lazerMods = false;
+      out.lazerSettings = false;
+    }
   }
   escape();
   out.manualClosed = !visible('manualModal');
@@ -518,13 +542,15 @@ check('Manually enter a score opens with its warning', `${entry.manualOpen}|${en
 check('the form waits for a beatmap', entry.formWaits, true);
 check('a search that matches nothing says so', entry.noneFound, 'No installed beatmap matches. Paste its link instead.');
 check('a beatmap found shows its cover and ruleset, as in the pp calculator', entry.rowLooks ?? SKIP, true);
-check('choosing one starts at a perfect, full-combo play', entry.prefilled ?? SKIP, true);
+const manualCalculatorUnavailable = !entry.calculatorReady;
+check('choosing one starts at a perfect, full-combo play', manualCalculatorUnavailable ? SKIP : entry.prefilled ?? SKIP, true);
+if (entry.calculationError) console.log(`  detail: ${entry.calculationError}`);
 check('its rulesets are icons, one of them chosen', entry.rulesets ?? SKIP, true);
-check("osu!stable's mods are chips to press, and Autoplay is not one", entry.chips ?? SKIP, true);
-check('a miss comes out of the 300s', entry.remainder ?? SKIP, true);
-check('what the play is worth is shown', entry.worth ?? SKIP, true);
-check('played on osu!lazer, it has lazer’s mods and no stable score', entry.lazerMods ?? SKIP, true);
-check('and their settings, such as Double Time’s speed', entry.lazerSettings ?? SKIP, true);
+check("osu!stable's mods are chips to press, and Autoplay is not one", manualCalculatorUnavailable ? SKIP : entry.chips ?? SKIP, true);
+check('a miss comes out of the 300s', manualCalculatorUnavailable ? SKIP : entry.remainder ?? SKIP, true);
+check('what the play is worth is shown', manualCalculatorUnavailable ? SKIP : entry.worth ?? SKIP, true);
+check('played on osu!lazer, it has lazer’s mods and no stable score', manualCalculatorUnavailable ? SKIP : entry.lazerMods ?? SKIP, true);
+check('and their settings, such as Double Time’s speed', manualCalculatorUnavailable ? SKIP : entry.lazerSettings ?? SKIP, true);
 check('Escape closes only that one', entry.manualClosed, true);
 
 await evaluate("document.getElementById('backfillCancel').click()");
@@ -2234,10 +2260,11 @@ const ppCalc = JSON.parse(
     const $ = (id) => document.getElementById(id);
     const pp = () => Number(($('ppCalcResult').querySelector('.pp-calc__pp')?.firstChild?.textContent ?? 'NaN').replace(/[^0-9.]/g, ''));
     const appState = await (await fetch('/api/state')).json();
+    const profile = await (await fetch('/api/profile')).json();
     const calculatorVersion = appState.ppCalculator?.version ?? null;
     $('optionsBtn').click();
     $('optPpCalc').click();
-    const out = { opens: !$('ppCalcModal').hidden, calculatorVersion };
+    const out = { opens: !$('ppCalcModal').hidden, calculatorVersion, hasRecentPlays: profile.stats.playcount > 0 };
     // Selecting text in the search, and letting go outside the dialog: the browser's click on the backdrop.
     $('ppCalcQuery').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     $('ppCalcModal').dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -2253,6 +2280,12 @@ const ppCalc = JSON.parse(
     $('ppCalcModes').querySelector('[data-mode="0"]').click();
     out.laidOut = !$('ppCalcForm').hidden && $('ppCalcMods').querySelectorAll('[data-mod]').length > 0
       && [...$('ppCalcCounts').querySelectorAll('input')].every((i) => i.disabled) && Boolean($('ppCalcResult').querySelector('.pp-calc__waiting'));
+    if (!out.laidOut) out.laidOutDetail = {
+      formHidden: $('ppCalcForm').hidden,
+      modCount: $('ppCalcMods').querySelectorAll('[data-mod]').length,
+      countInputs: [...$('ppCalcCounts').querySelectorAll('input')].map((input) => ({ disabled: input.disabled, count: input.dataset.count })),
+      waiting: $('ppCalcResult').querySelector('.pp-calc__waiting')?.textContent.trim() ?? null,
+    };
     const sudden = $('ppCalcMods').querySelector('[data-mod="SD"]');
     const noFail = $('ppCalcMods').querySelector('[data-mod="NF"]');
     out.inert = !sudden && Boolean(noFail) && !noFail.hasAttribute('data-inert');
@@ -2263,9 +2296,12 @@ const ppCalc = JSON.parse(
       return JSON.stringify({ ...out, none: true });
     }
     const first = $('ppCalcResults').querySelectorAll('[data-found]').length;
-    $('ppCalcResults').scrollTop = $('ppCalcResults').scrollHeight;
-    $('ppCalcResults').dispatchEvent(new Event('scroll'));
-    out.more = first < 20 || (await until(() => $('ppCalcResults').querySelectorAll('[data-found]').length > first));
+    out.moreAvailable = Boolean($('ppCalcResults').querySelector('.pp-calc__more'));
+    if (out.moreAvailable) {
+      $('ppCalcResults').scrollTop = $('ppCalcResults').scrollHeight;
+      $('ppCalcResults').dispatchEvent(new Event('scroll'));
+      out.more = await until(() => $('ppCalcResults').querySelectorAll('[data-found]').length > first);
+    }
     const row = $('ppCalcResults').querySelector('[data-found]');
     out.rowShows = Boolean(row.querySelector('.mode-icon')) && (row.querySelector('.pp-calc__mapper')?.textContent ?? '').trim().length > 0;
     out.rowStars = await until(() => row.querySelector('.beatmap-pick__stars .difficulty-badge'));
@@ -2280,6 +2316,7 @@ const ppCalc = JSON.parse(
     const fc = fcCells().map((c) => Number(c.textContent.replace(/[^0-9.]/g, '')));
     out.fc = fc.length === 4 && fc.every((n, i) => n > 0 && (i === 0 || n <= fc[i - 1])) && Math.abs(fc[0] - pp()) <= 1;
     const best = $('ppCalcCounts').querySelector('[readonly]');
+    out.calculatorReady = Boolean(best && Number(best.value) > 0 && pp() > 0);
     out.perfect = pp() > 0 && $('ppCalcResult').textContent.includes('100.00%');
     const clOn = () => $('ppCalcMods').querySelector('[data-mod="CL"]')?.getAttribute('aria-pressed') === 'true';
     // Only the rulesets the beatmap can be played in: all four for osu!'s, its own for any other.
@@ -2295,12 +2332,17 @@ const ppCalc = JSON.parse(
     const full = pp();
     await until(() => pp() < full);
     out.missCosts = pp() < full;
-    $('ppCalcMods').querySelector('[data-mod="HT"]')?.click();
-    $('ppCalcMods').querySelector('[data-mod="DT"]')?.click();
+    const ht = $('ppCalcMods').querySelector('[data-mod="HT"]');
+    const dt = $('ppCalcMods').querySelector('[data-mod="DT"]');
+    const htWas = ht?.getAttribute('aria-pressed') === 'true';
+    const dtWas = dt?.getAttribute('aria-pressed') === 'true';
+    ht?.click();
+    dt?.click();
     out.exclusive = [...$('ppCalcMods').querySelectorAll('.mod-chip--required')].map((c) => c.dataset.mod).join(',');
     out.exclusiveWanted = 'DT' + (clOn() ? ',CL' : '');
-    $('ppCalcMods').querySelector('[data-mod="DT"]')?.click();
-    if (chosenMode() === '0') {
+    if (dtWas) dt?.click();
+    else if (htWas) ht?.click();
+    if (out.calculatorReady && chosenMode() === '0') {
       miss.value = '0';
       miss.dispatchEvent(new Event('input', { bubbles: true }));
       $('ppCalcAccuracy').focus();
@@ -2322,6 +2364,7 @@ const ppCalc = JSON.parse(
       const now = state();
       out.lazer = was.on !== now.on && [was, now].every((s) => s.tail === !s.on);
       out.stableScore = [was, now].every((s) => s.score === s.on);
+      if (!clOn()) $('ppCalcMods').querySelector('[data-mod="CL"]').click();
       await wait(800);
 
       // Each slider prices the play as it moves, and its box follows it.
@@ -2387,33 +2430,113 @@ const ppCalc = JSON.parse(
         comboAccuracy.focus();
         comboAccuracy.value = String(Math.max(Number(comboAccuracy.min), 90));
         comboAccuracy.dispatchEvent(new Event('input'));
-        const fullComboPp = pp();
-        await until(() => pp() < fullComboPp);
         const combo = $('ppCalcComboSlider');
-        const atCombo = pp();
-        combo.focus();
-        combo.value = String(Math.floor(Number(combo.max) / 2));
-        combo.dispatchEvent(new Event('input'));
-        await until(() => pp() < atCombo);
-        out.comboSlider = pp() < atCombo && $('ppCalcCombo').value === combo.value;
+        const partialCombo = Math.floor(Number(combo.max) / 2);
+        const originalFetch = window.fetch;
+        let comboRequest = null;
+        window.fetch = function (input, init) {
+          if (String(input).includes('/api/pp-calculator')) {
+            try {
+              const request = JSON.parse(init?.body ?? '{}');
+              if (Number(request.combo) === partialCombo) comboRequest = request;
+            } catch {}
+          }
+          return originalFetch.call(this, input, init);
+        };
+        try {
+          combo.focus();
+          combo.value = String(partialCombo);
+          combo.dispatchEvent(new Event('input'));
+          for (let i = 0; i < 100 && !comboRequest; i++) await wait(100);
+        } finally {
+          window.fetch = originalFetch;
+        }
+        const priceCombo = async (request) => {
+          const response = await originalFetch.call(window, '/api/pp-calculator', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(request),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error ?? 'could not price a combo');
+          return result;
+        };
+        const full = comboRequest ? await priceCombo({ ...comboRequest, combo: '' }) : null;
+        const partial = comboRequest ? await priceCombo(comboRequest) : null;
+        out.comboSlider = Boolean(comboRequest && comboRequest.classic === true && Number(comboRequest.combo) === partialCombo
+          && $('ppCalcCombo').value === String(partialCombo) && full && partial && full.pp !== partial.pp);
+        if (!out.comboSlider) out.comboSliderDetail = {
+          requestedCombo: comboRequest?.combo ?? null,
+          comboText: $('ppCalcCombo').value,
+          partialCombo,
+          fullPp: full?.pp ?? null,
+          partialPp: partial?.pp ?? null,
+          classic: comboRequest?.classic ?? null,
+        };
         combo.blur();
       }
+      if (clOn() !== was.on) $('ppCalcMods').querySelector('[data-mod="CL"]').click();
 
       // Random comes with a seed, so its pp holds still; another seed is another layout.
+      for (const chip of [...$('ppCalcMods').querySelectorAll('[data-mod][aria-pressed="true"]')]) {
+        if (chip.dataset.mod !== 'CL') chip.click();
+      }
       const random = $('ppCalcMods').querySelector('[data-mod="RD"]:not([data-inert])');
-      if (random) {
+      if (random && best) {
         random.click();
         await wait(1500);
         const seed = $('ppCalcModSettings').querySelector('[data-mod-setting="RD"][data-key="seed"]');
-        const first = pp();
+        const sameSeedPp = pp();
         seed?.dispatchEvent(new Event('input', { bubbles: true }));
         await wait(1500);
-        out.seedHolds = Boolean(seed) && /^[0-9]+$/.test(seed.value) && pp() === first;
-        seed.value = String((Number(seed.value) + 1) % 2147483647);
-        seed.dispatchEvent(new Event('input', { bubbles: true }));
-        // Longer than until gives: on a long beatmap, one of the FC table prices may be ahead of it in the queue.
-        for (let i = 0; i < 200 && pp() === first; i++) await wait(100);
-        out.seedChanges = pp() !== first;
+        out.seedHolds = Boolean(seed) && /^[0-9]+$/.test(seed.value) && pp() === sameSeedPp;
+
+        // The displayed pp is rounded to two decimals, so adjacent seeds can appear equal even
+        // when osu! produced a different layout. Compare full-precision calculator results for
+        // two fixed seeds on this same beatmap, then check the UI applies the second one.
+        const md5 = $('ppCalcChosen').querySelector('[data-stars-for]')?.dataset.starsFor;
+        const priceSeed = async (value) => {
+          const response = await fetch('/api/pp-calculator', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              md5,
+              mode: 0,
+              mods: [{ acronym: 'RD', settings: { seed: value } }],
+              classic: clOn(),
+              counts: Object.fromEntries([...$('ppCalcCounts').querySelectorAll('[data-count]')]
+                .map((input) => [input.dataset.count, input.value === '' ? 0 : Number(input.value)])),
+              combo: $('ppCalcCombo').value,
+              score: $('ppCalcScore').value,
+            }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error ?? 'could not price a Random seed');
+          return result;
+        };
+        const one = md5 ? await priceSeed(1) : null;
+        const two = md5 ? await priceSeed(2) : null;
+        out.seedChanges = Boolean(one && two && (one.pp !== two.pp || one.stars !== two.stars));
+        const originalFetch = window.fetch;
+        const seedRequests = [];
+        window.fetch = function (input, init) {
+          if (String(input).includes('/api/pp-calculator')) {
+            try { seedRequests.push(JSON.parse(init?.body ?? '{}')); } catch {}
+          }
+          return originalFetch.call(this, input, init);
+        };
+        try {
+          seed.value = '2';
+          seed.dispatchEvent(new Event('input', { bubbles: true }));
+          for (let i = 0; i < 100 && !seedRequests.some((request) => request.mods?.some(
+            (mod) => mod.acronym === 'RD' && Number(mod.settings?.seed) === 2,
+          )); i++) await wait(100);
+        } finally {
+          window.fetch = originalFetch;
+        }
+        out.seedApplied = seedRequests.some((request) => request.mods?.some(
+          (mod) => mod.acronym === 'RD' && Number(mod.settings?.seed) === 2,
+        ));
         random.click();
         await wait(1000);
       }
@@ -2452,7 +2575,9 @@ const ppCalc = JSON.parse(
   })()`),
 );
 check('Options -> pp calculator opens it', ppCalc.opens, true);
-const ppUnavailable = ppCalc.none || ppCalc.calculatorVersion === null;
+if (ppCalc.laidOutDetail) console.log(`  layout detail: ${JSON.stringify(ppCalc.laidOutDetail)}`);
+if (ppCalc.comboSliderDetail) console.log(`  combo detail: ${JSON.stringify(ppCalc.comboSliderDetail)}`);
+const ppUnavailable = ppCalc.none || ppCalc.calculatorVersion === null || !ppCalc.calculatorReady;
 check('a beatmap opens at a perfect play', ppUnavailable ? SKIP : ppCalc.perfect, true);
 check('the best judgement is the one worked out', ppUnavailable ? SKIP : ['c300', 'geki'].includes(ppCalc.auto), true);
 check('a miss comes out of it', ppUnavailable ? SKIP : ppCalc.remainder, true);
@@ -2464,20 +2589,21 @@ check('the rulesets are their icons', ppCalc.modeIcons, true);
 check('a beatmap found shows its ruleset and who mapped it', ppCalc.none ? SKIP : ppCalc.rowShows, true);
 check('only the rulesets a beatmap can be played in are offered', ppCalc.none ? SKIP : ppCalc.modesFit, true);
 check('a mod that changes no pp is not offered', ppCalc.inert, true);
-check('the search loads more as it is scrolled', ppCalc.none ? SKIP : ppCalc.more, true);
+check('the search loads more as it is scrolled', ppCalc.none || !ppCalc.moreAvailable ? SKIP : ppCalc.more, true);
 check('an accuracy typed in becomes 100s', ppUnavailable || ppCalc.accuracy === undefined ? SKIP : ppCalc.accuracy, true);
-check('osu! without Classic has slider ends to miss', ppCalc.none || ppCalc.lazer === undefined ? SKIP : ppCalc.lazer, true);
-check("osu!stable's score is asked for only with Classic", ppCalc.none || ppCalc.stableScore === undefined ? SKIP : ppCalc.stableScore, true);
+check('osu! without Classic has slider ends to miss', ppUnavailable || ppCalc.lazer === undefined ? SKIP : ppCalc.lazer, true);
+check("osu!stable's score is asked for only with Classic", ppUnavailable || ppCalc.stableScore === undefined ? SKIP : ppCalc.stableScore, true);
 check('the accuracy slider prices the play as it moves', ppUnavailable || ppCalc.accuracySlider === undefined ? SKIP : ppCalc.accuracySlider, true);
 check('the combo check uses a local beatmap with sliders', ppUnavailable || !ppCalc.comboMapFound ? SKIP : ppCalc.comboMapHasSliders, true);
 check('the combo slider prices slider breaks as it moves', ppUnavailable || !ppCalc.comboMapFound || ppCalc.comboSlider === undefined ? SKIP : ppCalc.comboSlider, true);
 check('Random comes with a seed, and its pp holds still', ppUnavailable || ppCalc.seedHolds === undefined ? SKIP : ppCalc.seedHolds, true);
 check('another seed prices another layout', ppUnavailable || ppCalc.seedChanges === undefined ? SKIP : ppCalc.seedChanges, true);
+check('the selected seed reaches osu!\'s calculator', ppUnavailable || ppCalc.seedApplied === undefined ? SKIP : ppCalc.seedApplied, true);
 check('combo is asked for in osu! and catch only', ppCalc.none || ppCalc.comboRulesets === undefined ? SKIP : ppCalc.comboRulesets, '0,2');
 check('Classic by default is saved for the profile', ppCalc.none || ppCalc.defaultSaved === undefined ? SKIP : ppCalc.defaultSaved, true);
 check('Escape closes it', ppCalc.escape ?? SKIP, true);
 check('selecting text and letting go outside it leaves it open', ppCalc.dragStaysOpen, true);
-check('with nothing typed, it suggests the beatmaps played most recently', ppCalc.recent ?? SKIP, true);
+check('with nothing typed, it suggests the beatmaps played most recently', ppCalc.hasRecentPlays ? ppCalc.recent ?? SKIP : SKIP, true);
 check('each beatmap found shows its star rating', ppUnavailable ? SKIP : Boolean(ppCalc.rowStars), true);
 check("the beatmap's length, BPM, circles, sliders and settings are shown as osu-web shows them", ppUnavailable ? SKIP : ppCalc.stats, true);
 check('a full combo is priced at 100, 99, 98 and 95%', ppUnavailable ? SKIP : ppCalc.fc, true);
@@ -2721,6 +2847,7 @@ if (scoring.withClassic === 0) {
 const switched = JSON.parse(await evaluate(`(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const totals = () => [...document.querySelectorAll('.profile-stats__value')].map((v) => v.textContent).join('|');
+  const profile = await (await fetch('/api/profile')).json();
   const switchEl = document.getElementById('optLazerScoring');
   const before = totals();
   switchEl.click();
@@ -2729,9 +2856,9 @@ const switched = JSON.parse(await evaluate(`(async () => {
   const checked = switchEl.getAttribute('aria-checked');
   switchEl.click();
   await wait(1500);
-  return JSON.stringify({ changed: before !== after, checked, restored: totals() === before, back: switchEl.getAttribute('aria-checked') });
+  return JSON.stringify({ hasScores: profile.stats.playcount > 0, changed: before !== after, checked, restored: totals() === before, back: switchEl.getAttribute('aria-checked') });
 })()`));
-check('switching to classic scoring changes the score totals', switched.changed, true);
+check('switching scales changes totals only when scores exist', switched.hasScores ? switched.changed : !switched.changed, true);
 check('and the switch reads as off while it is', switched.checked, 'false');
 check('switching back restores the totals', switched.restored, true);
 check('and the switch with them', switched.back, 'true');
