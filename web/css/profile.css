@@ -3249,10 +3249,10 @@ html.sticky-section-tabs {
 }
 
 .player-top-panel {
-  /* The account control's right edge must stay inside the slant at its lower edge. */
-  --player-panel-control-inset: calc(5.9% + 14px);
   /* The flat lower edge is inset equally on both sides: 83.333334% of the 120% panel. */
   --player-panel-bottom-inset: 8.333333%;
+  /* Align the account control's right edge with the lower band edge. */
+  --player-panel-control-inset: var(--player-panel-bottom-inset);
   /* Pinned, as the page scrolls: the polygon's top edge is 8px down, so it sits 8px up. */
   position: sticky;
   top: calc(var(--player-panel-pinned) - var(--player-panel-height));
@@ -3273,7 +3273,9 @@ html.sticky-section-tabs {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  transition: clip-path 0.28s ease;
+  /* Keep the silhouette static and animate its vertical scale instead of
+     interpolating a long polygon path on every scroll-state change. */
+  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .player-top-panel::before {
@@ -3310,28 +3312,12 @@ html.sticky-section-tabs {
   );
 }
 
-/* Compact: set by web/js/main.js once the page has scrolled. 62px tall, from the window's top. */
-.player-top-panel.is-compact::before {
-  clip-path: polygon(
-    34px 8px, calc(100% - 34px) 8px,
-    calc(100% - 28.7px) 9.6px, calc(100% - 25px) 13.9px,
-    calc(100% - 24.2px) 19.4px, calc(100% - 26.6px) 24.6px,
-    calc(94.75% + 8px) 63px, 94.75% 68.25px, calc(94.75% - 8px) 70px,
-    calc(5.25% + 8px) 70px, 5.25% 68.25px, calc(5.25% - 8px) 63px,
-    26.6px 24.6px, 24.2px 19.4px, 25px 13.9px, 28.7px 9.6px
-  );
-}
-
-.player-top-panel.is-compact::after {
-  clip-path: polygon(
-    34px 10px, calc(100% - 34px) 10px,
-    calc(100% - 29.8px) 11.3px, calc(100% - 26.8px) 14.7px,
-    calc(100% - 26.2px) 19.2px, calc(100% - 28.1px) 23.3px,
-    calc(94.75% + 5.5px) 61px, calc(94.75% - 2.5px) 66.5px, calc(94.75% - 8px) 68px,
-    calc(5.25% + 8px) 68px, calc(5.25% + 2.5px) 66.5px, calc(5.25% - 5.5px) 61px,
-    28.1px 23.3px, 26.2px 19.2px, 26.8px 14.7px, 29.8px 11.3px
-  );
-}
+/* Compact: scale around each layer's top edge, keeping it anchored while
+   shrinking the 97px silhouette to the compact 62px footprint. */
+.player-top-panel::before { transform-origin: 50% 8px; }
+.player-top-panel::after { transform-origin: 50% 10px; }
+.player-top-panel.is-compact::before { transform: scaleY(0.6966); }
+.player-top-panel.is-compact::after { transform: scaleY(0.6667); }
 
 .player-top-panel__inner {
   transition: transform 0.28s ease;
