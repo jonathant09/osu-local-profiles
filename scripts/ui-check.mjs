@@ -2388,9 +2388,10 @@ const ppCalc = JSON.parse(
     if (chosenMode() !== '0') {
       $('ppCalcChosen').querySelector('#ppCalcChange').click();
       const triedOsu = new Set();
+      const osuPageLimit = 5;
       let osuMapCandidates = 0;
       let osuMapFound = false;
-      for (let page = 0; page < 5 && !osuMapFound; page++) {
+      for (let page = 0; page < osuPageLimit && !osuMapFound; page++) {
         const candidates = [...$('ppCalcResults').querySelectorAll('[data-found]')];
         for (const candidate of candidates) {
           const index = candidate.dataset.found;
@@ -2410,6 +2411,7 @@ const ppCalc = JSON.parse(
           $('ppCalcChosen').querySelector('#ppCalcChange')?.click();
         }
         if (osuMapFound) break;
+        if (page === osuPageLimit - 1) break;
         const before = $('ppCalcResults').querySelectorAll('[data-found]').length;
         if (!$('ppCalcResults').querySelector('.pp-calc__more')) break;
         $('ppCalcResults').scrollTop = $('ppCalcResults').scrollHeight;
@@ -2429,6 +2431,10 @@ const ppCalc = JSON.parse(
           break;
         }
       }
+      out.osuPaginationComplete = osuMapFound || !$('ppCalcResults').querySelector('.pp-calc__more');
+      if (!out.osuPaginationComplete) {
+        out.searchError = 'could not confirm the absence of an osu! beatmap within the ' + osuPageLimit + '-page search limit';
+      }
       out.osuMapCandidates = osuMapCandidates;
       out.osuMapFound = osuMapFound;
       if (osuMapFound) {
@@ -2437,7 +2443,10 @@ const ppCalc = JSON.parse(
         out.perfect = pp() > 0 && $('ppCalcResult').textContent.includes('100.00%');
         offered = [...$('ppCalcModes').querySelectorAll('[data-mode]')].map((b) => b.dataset.mode).join(',');
       }
-    } else out.osuMapFound = true;
+    } else {
+      out.osuMapFound = true;
+      out.osuPaginationComplete = true;
+    }
     if (chosenMode() === '0') out.classicStarts = clOn() === $('ppCalcClassicDefault').checked;
     out.auto = best?.dataset.count ?? null;
     const before = Number(best?.value);
@@ -2838,6 +2847,7 @@ check('the best judgement is the one worked out', ppUnavailable ? SKIP : ['c300'
 check('a miss comes out of it', ppUnavailable ? SKIP : ppCalc.remainder, true);
 check('and costs pp', ppUnavailable ? SKIP : ppCalc.missCosts, true);
 check('beatmap search returns results or an explicit empty state', !ppCalc.searchError, true);
+check('osu! candidate search exhausts pagination before declaring no match', ppUnavailable || noLocalBeatmapMatches || ppCalc.osuPaginationComplete, true);
 check('Double Time takes Half Time off', noLocalBeatmapMatches ? SKIP : ppCalc.exclusive, ppCalc.exclusiveWanted);
 check('a play starts with Classic as the profile says', noLocalBeatmapMatches || ppCalc.classicStarts === undefined ? SKIP : ppCalc.classicStarts, true);
 check('it is laid out before a beatmap is chosen, waiting for one', ppCalc.laidOut, true);
