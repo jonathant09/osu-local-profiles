@@ -2847,7 +2847,7 @@ check('the best judgement is the one worked out', ppUnavailable ? SKIP : ['c300'
 check('a miss comes out of it', ppUnavailable ? SKIP : ppCalc.remainder, true);
 check('and costs pp', ppUnavailable ? SKIP : ppCalc.missCosts, true);
 check('beatmap search returns results or an explicit empty state', !ppCalc.searchError, true);
-check('osu! candidate search exhausts pagination before declaring no match', ppUnavailable || noLocalBeatmapMatches || ppCalc.osuPaginationComplete, true);
+check('osu! candidate search exhausts pagination before declaring no match', noLocalBeatmapMatches || ppCalc.osuPaginationComplete, true);
 check('Double Time takes Half Time off', noLocalBeatmapMatches ? SKIP : ppCalc.exclusive, ppCalc.exclusiveWanted);
 check('a play starts with Classic as the profile says', noLocalBeatmapMatches || ppCalc.classicStarts === undefined ? SKIP : ppCalc.classicStarts, true);
 check('it is laid out before a beatmap is chosen, waiting for one', ppCalc.laidOut, true);
