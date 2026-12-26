@@ -105,6 +105,7 @@ import {
 import { closeManual, openManual, setManualMods } from './manual-entry.js';
 import { syncPlayers } from './audio-player.js';
 import { holdScroll, setHtml } from './steady.js';
+import { shortNotes } from './patch-notes.js';
 import { bindSettingsSearch } from './settings-search.js';
 import {
   activityList,
@@ -2051,9 +2052,6 @@ function renderUpdate() {
   showWhatsNew();
 }
 
-/** Past this many lines, the rest of what changed is left to the changelog. */
-const MAX_NOTE_LINES = 12;
-
 /** Where an issue named in the patch notes, `(#4)`, lives (scripts/release-notes.mjs). */
 const ISSUES_URL = 'https://github.com/jonathant09/osu-local-profiles/issues/';
 
@@ -2065,19 +2063,13 @@ const issueLink = (n) => `<a href="${ISSUES_URL}${n}" target="_blank" rel="noref
  * the CHANGELOG's own, escaped; only its `code` spans, the issues it names as `(#4)`, and the pull
  * requests closing it as `by @name in #17`, become markup.
  */
-function notesHtml(notes) {
-  let left = MAX_NOTE_LINES;
-  let cut = false;
+function notesHtml(notes, max) {
   const out = [];
-  for (const n of notes ?? []) {
-    const lines = n.highlights.slice(0, Math.max(left, 0));
-    left -= lines.length;
-    if (lines.length < n.highlights.length) cut = true;
-    if (lines.length === 0 && !n.important) continue;
+  for (const n of shortNotes(notes, max).shown) {
     const important = n.important
       ? `<span class="update-notes__important">${escapeHtml(t('update.important'))}</span>`
       : '';
-    const items = lines
+    const items = n.highlights
       .map((l) => {
         const html = escapeHtml(l)
           .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -2089,8 +2081,18 @@ function notesHtml(notes) {
       .join('');
     out.push(`<h4>${escapeHtml(n.version)}${important}</h4>${items ? `<ul>${items}</ul>` : ''}`);
   }
-  if (cut) out.push(`<p>${escapeHtml(t('update.moreInChangelog'))}</p>`);
   return out.join('');
+}
+
+/** Under that list, how many changes it left out; empty when it has them all. */
+function moreNotes(notes, max) {
+  const { more } = shortNotes(notes, max);
+  if (more === 0) return '';
+  const n = fmt(more);
+  return plural(more,
+    () => t('update.moreChangesOne', { n }),
+    () => tOwn('update.moreChangesFew', { n }),
+    () => t('update.moreChangesMany', { n }));
 }
 
 /** The release page and the full changelog, at the version's own entry. */
@@ -2311,14 +2313,45 @@ function showWhatsNew() {
   if (isStatic || !w || whatsNewShown) return;
   whatsNewShown = true;
   $('whatsNewTitle').textContent = t('whatsNew.title', { version: w.to });
-  $('whatsNewNotes').innerHTML = w.notes?.length ? notesHtml(w.notes) : `<p>${escapeHtml(t('whatsNew.noNotes'))}</p>`;
+  $('newLook').hidden = !w.newLook;
+  renderNewLookBack();
+  // Few enough under the new look's notice to leave it near the middle of the window.
+  const max = w.newLook ? 3 : undefined;
+  $('whatsNewNotes').innerHTML = w.notes?.length ? notesHtml(w.notes, max) : `<p>${escapeHtml(t('whatsNew.noNotes'))}</p>`;
+  $('whatsNewMore').textContent = moreNotes(w.notes, max);
   $('whatsNewLinks').innerHTML = updateLinks(null, app.update?.changelogUrl, w.to);
   $('whatsNewModal').hidden = false;
   $('whatsNewModal').querySelector('.modal').scrollTop = 0;
-  $('whatsNewClose').focus({ preventScroll: true });
+  if (w.newLook) holdWhatsNew(NEW_LOOK_SECONDS);
+  else $('whatsNewClose').focus({ preventScroll: true });
+}
+
+/** How long the new look's notice stays before Got it or Escape closes it, so it isn't clicked away unread. */
+const NEW_LOOK_SECONDS = 3;
+
+/** Got it greyed out, counting down the seconds left. */
+function holdWhatsNew(seconds) {
+  const button = $('whatsNewClose');
+  button.disabled = seconds > 0;
+  button.textContent = seconds > 0 ? `${t('whatsNewClose')} (${seconds})` : t('whatsNewClose');
+  if (seconds > 0) setTimeout(holdWhatsNew, 1000, seconds - 1);
+  // Not while the tweaks are open over it, or the focus has gone to the link.
+  else if (document.activeElement === document.body) button.focus({ preventScroll: true });
+}
+
+/** The way back to the old look: the setting, named as it is on screen, opening over this window. */
+function renderNewLookBack() {
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.className = 'new-look__link';
+  link.textContent = [t('optSettings'), t('settingsPage.appearance'), t('tweaks.title')].join(' → ');
+  link.onclick = openTweaks;
+  const [before, after = ''] = t('newLook.back', { where: '\n' }).split('\n');
+  $('newLookBack').replaceChildren(before, link, after);
 }
 
 function closeWhatsNew() {
+  if ($('whatsNewClose').disabled) return;
   $('whatsNewModal').hidden = true;
   app = { ...app, whatsNew: null };
   postJson('/api/update/seen', {}, 'saving that failed').catch(() => {});
@@ -2414,6 +2447,7 @@ function openUpdate() {
   $('updateVersions').innerHTML =
     `<b>${escapeHtml(u.currentVersion ?? '?')}</b> &rarr; <b>${escapeHtml(u.latestVersion ?? '?')}</b>`;
   $('updateWhatsNew').innerHTML = notesHtml(u.notes);
+  $('updateMore').textContent = moreNotes(u.notes);
   $('updateNotes').innerHTML = updateLinks(u.releaseUrl, u.changelogUrl, u.latestVersion);
   $('updateAuto').hidden = app.config?.autoUpdate === true;
   $('updateHint').innerHTML = '&nbsp;';
@@ -5136,14 +5170,20 @@ function tickAllTweaks(checked) {
 
 function closeTweaks() {
   $('tweaksModal').hidden = true;
-  $('tweaksOpen').focus();
+  tweaksOpener?.focus();
 }
 
-$('tweaksOpen').onclick = () => {
+/** What opened them, in Settings or after an update: the focus goes back to it. */
+let tweaksOpener = null;
+
+function openTweaks(e) {
+  tweaksOpener = e.currentTarget;
   renderTweaks();
   $('tweaksModal').hidden = false;
   tweakBoxes()[0].focus();
-};
+}
+
+$('tweaksOpen').onclick = openTweaks;
 $('tweaksList').addEventListener('change', saveTweaks);
 $('tweaksAll').onclick = () => tickAllTweaks(true);
 $('tweaksNone').onclick = () => tickAllTweaks(false);

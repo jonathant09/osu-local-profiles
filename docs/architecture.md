@@ -1286,7 +1286,8 @@ failed check shows nothing.
 - **Patch notes.** Before an update: each release page's own lines, which `releaseNotes` writes from
   the CHANGELOG, including `<!-- important -->` (`notesFromBody`), fetched in one API request per new
   version found (`fetchRecentReleases`). After one: `release-notes.json` in the package
-  (`notesJson`), shown since `kv.lastSeenVersion` (`dotnet/App/Update/Notes.cs`). `nudgeFor` shows the
+  (`notesJson`), shown since `kv.lastSeenVersion` (`dotnet/App/Update/Notes.cs`). From 1.39.0 or older
+  it starts with the new look and the way back to the old one (`newLook`). `nudgeFor` shows the
   notice at the foot of the page for an important version, or once the oldest missing one is 14 days
   old; dismissed, it stays away 7 days unless something important comes out.
 

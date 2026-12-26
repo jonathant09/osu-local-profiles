@@ -716,7 +716,8 @@ the app.
 
 Layout changes the app's creator likes better than osu!'s, all off by default: each section on a
 background of its own, and a taller rank graph and stats. **Select all** gives the whole look, and
-tweaks added in later versions are then on too.
+tweaks added in later versions are then on too. Both were the app's look up to 1.39.0, so the first
+update past it says so once, above what's new, with a link here.
 
 ### Custom CSS
 

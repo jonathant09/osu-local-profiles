@@ -7,14 +7,14 @@
 
 - **A quieter Update button.** Its menu can also skip a version.
 
-- **Fixed: offline, the page kept redrawing** while favorites waited for their details from osu!.
-
-- **Fixed: a note said osu!lazer wasn't installed** when it was, but had never been online.
-
 - **Country ranking, from osu! itself.** Connect the osu! API in **Settings → Scores & pp** with an
   OAuth application of your own, and the profile shows where its pp places in your country. The
   global rank can come from there too.
   By [@cooperative3035](https://github.com/cooperative3035).
+
+- **Fixed: the page kept redrawing offline while favorites waited for their details.**
+
+- **Fixed: a note said osu!lazer wasn't installed when it had only never been online.**
 
 - **Previous usernames and teams.** Both come from a linked osu! account and can be edited or
   removed in Edit profile. The team icon can be your own picture.

@@ -17,6 +17,9 @@ internal static partial class Notes
     private const int MaxLine = 200;
     private const int MaxLines = 30;
     private const string SeenKey = "lastSeenVersion";
+
+    /// <summary>The last release before the sections shared a background and the stats got shorter, as on osu!.</summary>
+    private const string LastOldLook = "1.39.0";
     private const string DismissedKey = "updateNudgeDismissed";
 
     private static (List<double> Numbers, string Pre) Parts(string version)
@@ -79,8 +82,10 @@ internal static partial class Notes
             var date = Js.IsString(Js.Get(n, "date"), out var d) && DatePattern().IsMatch(d) ? d : null;
             var highlights = Js.Get(n, "highlights") is { ValueKind: JsonValueKind.Array } list
                 ? list.EnumerateArray().Where(h => h.ValueKind == JsonValueKind.String && Js.Trim(h.GetString()!).Length > 0)
-                    .Take(MaxLines).Select(h => h.GetString()!).Select(h => h.Length > MaxLine ? $"{h[..MaxLine]}..." : h).ToList()
+                    .Select(h => h.GetString()!).Select(h => h.Length > MaxLine ? $"{h[..MaxLine]}..." : h).ToList()
                 : [];
+            // As a release page ends a list it cuts short, so the page can still count them (web/js/patch-notes.js).
+            if (highlights.Count > MaxLines) highlights = [.. highlights.Take(MaxLines), $"...and {highlights.Count - MaxLines} more"];
             output.Add(new VersionNotes(version, date, Js.Get(n, "important") is { ValueKind: JsonValueKind.True }, highlights));
         }
         return output;
@@ -186,7 +191,14 @@ internal static partial class Notes
         var seen = Read(db, SeenKey);
         if (seen is not null && CompareVersions(seen, current) >= 0) return null;
         if (seen is null && UpdatedToFromLog(dataDir) != current) return null;
-        return new { from = seen, to = current, notes = Between(Local(installDir), seen, current) };
+        return new
+        {
+            from = seen,
+            to = current,
+            // Above the notes, once: the page looks different, and how to have the old look back.
+            newLook = (seen is null || CompareVersions(seen, LastOldLook) <= 0) && CompareVersions(current, LastOldLook) > 0,
+            notes = Between(Local(installDir), seen, current),
+        };
     }
 
     /// <summary>When the "you are behind" notice was last put away, and on which version.</summary>

@@ -808,6 +808,50 @@
 }
 
 /* What is new, or what changed: a short list a version, scrolled when there are many. */
+/* After an update that changed how the page looks: said above what else is new. */
+.new-look {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 2px solid var(--yellow);
+  border-radius: 8px;
+  background: hsl(var(--hsl-b3));
+}
+
+.new-look h4 {
+  margin: 0 0 4px;
+  font-size: var(--fs-title-small-3);
+  color: var(--yellow);
+}
+
+.modal .new-look p {
+  margin: 0;
+}
+
+.modal .new-look p + p {
+  margin-top: 8px;
+}
+
+.new-look__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: hsl(var(--hsl-h1));
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.new-look__link:hover {
+  color: hsl(var(--hsl-c1));
+}
+
+#whatsNewClose:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .update-notes {
   max-height: min(45vh, 360px);
   overflow-y: auto;
@@ -838,6 +882,13 @@
   margin: 2px 0 0;
 }
 
+/* How many changes the list left out, between it and the changelog's link. */
+.modal .update-more {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.update-more:empty,
 .update-links:empty,
 .update-auto[hidden] {
   display: none;

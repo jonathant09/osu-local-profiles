@@ -2127,6 +2127,7 @@
     <p class="update-versions" id="updateVersions"></p>
     <!-- What is new, a line per change, from the release's notes (dotnet/App/Update/Notes.cs). -->
     <div class="update-notes" id="updateWhatsNew"></div>
+    <p class="update-more" id="updateMore"></p>
     <p class="update-links" id="updateNotes"></p>
     <p data-i18n-html="updateModal.yourTrackedScoresSettingsAnd">
       Your tracked scores, settings and profile pictures are kept - they live in
@@ -2158,7 +2159,14 @@
 <div class="backdrop" id="whatsNewModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
     <h3 id="whatsNewTitle">Updated</h3>
+    <!-- Only from a version with the old look (Notes.cs, newLook): what changed, and the way back. -->
+    <div class="new-look" id="newLook" hidden>
+      <h4 data-i18n="newLook.title">The profile has a new look</h4>
+      <p data-i18n="newLook.text">To match osu!'s site more closely, the section cards now sit in one shared column instead of straight on the page background, and the rank graph and stats are shorter.</p>
+      <p id="newLookBack"></p>
+    </div>
     <div class="update-notes" id="whatsNewNotes"></div>
+    <p class="update-more" id="whatsNewMore"></p>
     <p class="update-links" id="whatsNewLinks"></p>
     <div class="actions">
       <button id="whatsNewClose" class="primary" type="button" data-i18n="whatsNewClose">Got it</button>

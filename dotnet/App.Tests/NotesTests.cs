@@ -82,7 +82,7 @@ public class NotesTests
         Assert.Null(Notes.WhatsNew(h.Db, "1.27.0", install, data));
 
         h.Db.Run("INSERT INTO kv (key, value) VALUES ('lastSeenVersion', '1.25.0')");
-        Assert.Equal("""{"from":"1.25.0","to":"1.27.0","notes":[{"version":"1.27.0","date":null,"important":false,"highlights":["a"]},{"version":"1.26.0","date":null,"important":false,"highlights":["b"]}]}""",
+        Assert.Equal("""{"from":"1.25.0","to":"1.27.0","newLook":false,"notes":[{"version":"1.27.0","date":null,"important":false,"highlights":["a"]},{"version":"1.26.0","date":null,"important":false,"highlights":["b"]}]}""",
             JsonText.Stringify(Notes.WhatsNew(h.Db, "1.27.0", install, data)));
         h.Db.Run("UPDATE kv SET value = '1.27.0' WHERE key = 'lastSeenVersion'");
         Assert.Null(Notes.WhatsNew(h.Db, "1.27.0", install, data));
@@ -92,5 +92,26 @@ public class NotesTests
         File.WriteAllText(Path.Combine(data, "update.log"), "OK: updated to 1.27.0\n\nlog");
         Assert.Equal("1.27.0", Notes.UpdatedToFromLog(data));
         Assert.Contains("\"to\":\"1.27.0\"", JsonText.Stringify(Notes.WhatsNew(h.Db, "1.27.0", install, data)));
+    }
+
+    [Theory]
+    [InlineData("1.38.0", "1.40.0", true)]
+    [InlineData("1.39.0", "1.39.1", true)]
+    [InlineData("1.38.0", "1.39.0", false)]
+    [InlineData("1.40.0", "1.41.0", false)]
+    public void The_new_look_is_mentioned_only_by_the_update_that_brings_it(string from, string to, bool mentioned)
+    {
+        using var h = new TempDb();
+        h.Db.Run("INSERT INTO kv (key, value) VALUES ('lastSeenVersion', ?)", from);
+        Assert.Contains($"\"newLook\":{(mentioned ? "true" : "false")}", JsonText.Stringify(Notes.WhatsNew(h.Db, to, h.Folder, h.Folder)));
+    }
+
+    [Fact]
+    public void A_very_long_list_ends_with_how_many_lines_were_left_out()
+    {
+        var highlights = Enumerable.Range(1, 34).Select(n => $"change {n}").ToArray();
+        var notes = Notes.ParseNotes(JsonText.From(new { versions = new[] { new { version = "1.40.0", highlights } } }));
+        Assert.Equal(31, notes[0].Highlights.Count);
+        Assert.Equal("...and 4 more", notes[0].Highlights[^1]);
     }
 }
