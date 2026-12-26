@@ -7,6 +7,10 @@
 
 - **A quieter Update button.** Its menu can also skip a version.
 
+- **Fixed: offline, the page kept redrawing** while favorites waited for their details from osu!.
+
+- **Fixed: a note said osu!lazer wasn't installed** when it was, but had never been online.
+
 - **Country ranking, from osu! itself.** Connect the osu! API in **Settings → Scores & pp** with an
   OAuth application of your own, and the profile shows where its pp places in your country. The
   global rank can come from there too.

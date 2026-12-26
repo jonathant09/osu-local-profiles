@@ -75,8 +75,8 @@ function countingNoteRest(counting) {
       : '';
 
   /*
-   * Nothing on this machine can say whether a beatmap is ranked: only osu!lazer ships the
-   * database that records it, and this install has osu!stable alone. Every beatmap counts
+   * Nothing on this machine can say whether a beatmap is ranked: only osu!lazer has the list
+   * that records it, downloaded when it is first online, and there is none here. Every beatmap counts
    * instead, which has to be said plainly -- it is the one case where the profile counts
    * unranked plays without anybody having asked it to.
    */

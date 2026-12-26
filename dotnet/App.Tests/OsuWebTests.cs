@@ -193,7 +193,7 @@ public class OsuWebTests
 
         var offline = new FakeOsu(_ => throw new HttpRequestException("no route")).Client();
         Assert.Equal("could not reach osu.ppy.sh -- check your connection, or type a name instead",
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => offline.LookupUser("Tangy"))).Message);
+            (await Assert.ThrowsAsync<OsuUnreachable>(() => offline.LookupUser("Tangy"))).Message);
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class OsuWebTests
         Assert.Equal("that is not an image this can use (constructor)",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => osu.Client().DownloadImage("https://a.ppy.sh/1"))).Message);
         Assert.Equal("could not download that image",
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => osu.Client().DownloadImage("not a url"))).Message);
+            (await Assert.ThrowsAsync<OsuUnreachable>(() => osu.Client().DownloadImage("not a url"))).Message);
     }
 
     [Fact]

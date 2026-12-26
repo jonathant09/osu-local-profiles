@@ -194,6 +194,9 @@ internal sealed class NoSuchUser(string message) : Exception(message);
 /// <summary>osu! still asked the app to slow down after it waited as long as osu! said.</summary>
 internal sealed class SlowDown() : Exception("osu! asked this app to slow down; try again in a few minutes");
 
+/// <summary>osu! could not be asked at all: offline, or it did not answer. Says nothing about what was asked for.</summary>
+internal sealed class OsuUnreachable(string message, Exception? inner = null) : InvalidOperationException(message, inner);
+
 /// <summary>osu! answered that no beatmapset has this id: asking again won't change it.</summary>
 internal sealed class NoSuchBeatmapset() : InvalidOperationException("osu! has no beatmapset with that id");
 
@@ -283,7 +286,7 @@ internal sealed partial class OsuWeb
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            throw new InvalidOperationException(message, e);
+            throw new OsuUnreachable(message, e);
         }
     }
 

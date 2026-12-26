@@ -16,7 +16,8 @@
 - Jobs survive restarts. A job interrupted while processing returns to pending on the next database open.
 - On startup, existing favorites are scanned so pre-queue or newly shared favorites are not missed.
 - Successful metadata is saved before its queue row is removed.
-- Transient failures retry with capped exponential backoff; a confirmed missing beatmapset is marked failed.
+- When osu! can't be reached, the whole queue pauses after that one request: 30 seconds, doubling up to an hour. The job is put back uncounted, and a newly queued favorite ends the pause early.
+- When osu! answers with an error, that job alone retries with capped exponential backoff; a confirmed missing beatmapset is marked failed.
 - Duplicate enqueue attempts do not create duplicate jobs.
 
 ## Outbound HTTP
@@ -39,7 +40,7 @@
 - Missing artist and mapper values do not produce empty `by` or mapper rows.
 - When no local title is known, the card uses `Beatmapset #<id>` rather than presenting a fabricated title.
 - The card tooltip explains that full details are pending the metadata queue's next successful osu! request.
-- After enrichment, the worker broadcasts `favorite-metadata`; the profile page refreshes at most once every five seconds while work remains and once when the queue becomes idle.
+- After enrichment, the worker broadcasts `favorite-metadata`; the profile page refreshes at most once every five seconds, the last arrival included. A failure broadcasts nothing, so an offline page never redraws for it.
 
 ## Profile switching controls
 

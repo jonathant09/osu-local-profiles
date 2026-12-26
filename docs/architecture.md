@@ -1267,7 +1267,8 @@ failed check shows nothing.
 - **Auto-update is on by default** (roadmap 5.90). config.json holds every key, defaults included, so
   an "off" from before can't be told from one never chosen: `AppConfig.SwitchAutoUpdateOn` turns it on
   once for everyone, at the first start with no `autoUpdateTold`. It does nothing until the page's
-  message is answered (`AppConfig.AutoUpdates`). A copy with `checkForUpdates: false` stays off.
+  message is answered (`AppConfig.AutoUpdates`), and the message waits for a check that reached
+  GitHub, so someone always offline never sees it. A copy with `checkForUpdates: false` stays off.
 - **A release gets its first day** before Auto-update downloads it (`Updater.TooNew`), unless it is
   marked important, and one withdrawn after it was downloaded is dropped at the next check.
 - **Skip this version** is `skippedUpdate` in config.json: never offered, downloaded or installed, until

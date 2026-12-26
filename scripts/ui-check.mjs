@@ -3005,9 +3005,9 @@ if (stableNote.hidden.every((h) => h)) {
  * "lazer scoring" switch that is on by default.
  */
 /*
- * An install with osu!stable and no osu!lazer has nothing that can say whether a beatmap is
- * ranked, so every beatmap counts toward pp and the page has to say so. That cannot happen on
- * a machine with lazer, so the wording is checked directly.
+ * Without osu!lazer's list of beatmaps (no lazer, or one never online) nothing can say whether a
+ * beatmap is ranked, so every beatmap counts toward pp and the page has to say so. That cannot happen on
+ * a machine with that list, so the wording is checked directly.
  */
 console.log('\nno beatmap status source');
 const noStatus = await evaluate(
@@ -3898,7 +3898,7 @@ check(
   'the message about Auto-update shows only until it is answered',
   await evaluate("document.getElementById('autoUpdateNotice').hidden"),
   !(await evaluate(`fetch('/api/state').then((r) => r.json()).then(({ app }) =>
-    app.config.autoUpdate && !app.config.autoUpdateTold && app.update.blocked == null && Boolean(app.update.checkedAt))`)),
+    app.config.autoUpdate && !app.config.autoUpdateTold && app.update.blocked == null && Boolean(app.update.latestVersion))`)),
 );
 check(
   'the dialog downloads first and restarts second',

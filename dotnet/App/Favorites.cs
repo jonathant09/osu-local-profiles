@@ -320,6 +320,14 @@ internal static class Favorites
     public static void CompleteMetadata(Database db, double id) =>
         db.Run("DELETE FROM favorite_metadata_queue WHERE beatmapset_id = ?", id);
 
+    /// <summary>Put a claimed job back as it was: osu! was never reached, which is no fault of the job's.</summary>
+    public static void ReleaseMetadata(Database db, double id) =>
+        db.Run("UPDATE favorite_metadata_queue SET state = 'pending' WHERE beatmapset_id = ? AND state = 'processing'", id);
+
+    /// <summary>Whether a job was queued after <paramref name="at"/>.</summary>
+    public static bool MetadataQueuedSince(Database db, double at) =>
+        db.Exists("SELECT 1 AS hit FROM favorite_metadata_queue WHERE state = 'pending' AND created_at > ? LIMIT 1", at);
+
     /// <summary>Transient errors retry with capped exponential backoff; a confirmed 404 is terminal.</summary>
     public static void RetryMetadata(Database db, double id, string error, bool permanent = false, double? now = null)
     {

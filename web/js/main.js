@@ -2253,7 +2253,8 @@ $('updateMenuSkip').onclick = async () => {
 function renderAutoUpdateNotice() {
   const u = app.update ?? {};
   const asks = !isStatic && app.config?.autoUpdate === true && app.config.autoUpdateTold === false;
-  $('autoUpdateNotice').hidden = !asks || u.blocked != null || !u.checkedAt;
+  // latestVersion: only once GitHub has answered, as updates mean nothing to someone offline.
+  $('autoUpdateNotice').hidden = !asks || u.blocked != null || !u.latestVersion;
   if (!$('autoUpdateNotice').hidden) $('updateNudge').hidden = true;
 }
 
@@ -7373,17 +7374,16 @@ on('app-config', (e) => {
 // Pin, unpin and remove all change what the page should be showing.
 // Another tab favouriting or unfavouriting changes this one's cards and menus.
 on('favorites', () => loadProfile());
-// Metadata enrichment is deliberately asynchronous after local favorite imports. Refresh at a
-// modest cadence while the queue drains, then once more when it becomes idle, so placeholder
-// cards turn into full osu! cards without reloading the page for every individual request.
+// osu!'s details for a favorite arrived: placeholder cards turn into full ones, redrawn at most every
+// five seconds while more come in. A failed request sends nothing, so an offline page is left alone.
 let favoriteMetadataRefreshAt = 0;
-on('favorite-metadata', (e) => {
-  const status = JSON.parse(e.data);
-  const now = Date.now();
-  if (status.pending === 0 || now - favoriteMetadataRefreshAt >= 5000) {
-    favoriteMetadataRefreshAt = now;
+let favoriteMetadataTimer = null;
+on('favorite-metadata', () => {
+  favoriteMetadataTimer ??= setTimeout(() => {
+    favoriteMetadataTimer = null;
+    favoriteMetadataRefreshAt = Date.now();
     loadProfile();
-  }
+  }, Math.max(0, favoriteMetadataRefreshAt + 5000 - Date.now()));
 });
 // The linked account's own beatmapsets, asked for again (#64).
 on('beatmapsets', () => loadProfile());
