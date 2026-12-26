@@ -6,6 +6,9 @@ namespace OsuLocalProfiles.Http;
 /// <summary>The update check and the update itself (src/http/server.ts).</summary>
 internal static partial class Server
 {
+    private static void SetSkipped(ServerOptions opts, string version) =>
+        AppConfig.Update(opts.Paths.DataDir, current => current["skippedUpdate"] = opts.Config["skippedUpdate"] = JsonText.From(version));
+
     /// <summary>
     /// A GET says what the last check found and a POST runs it again; the rest change something, and
     /// only from this app's own page. False when the request was none of these, for the routes after.
@@ -15,7 +18,12 @@ internal static partial class Server
         var method = context.Request.Method;
         if (pathname == "/api/update")
         {
-            if (method == "POST" && opts.Updater is { } checker) await checker.CheckForUpdate();
+            if (method == "POST" && opts.Updater is { } checker)
+            {
+                // Asked for by hand, a skipped version is offered again.
+                if (opts.Config.SkippedUpdate is not null) SetSkipped(opts, "");
+                await checker.CheckForUpdate();
+            }
             await Json(context, StateApi.UpdateView(opts));
             return true;
         }
@@ -48,6 +56,15 @@ internal static partial class Server
             case "/api/update/dismiss":
                 if (updater?.State().LatestVersion is { } latest) Notes.DismissNudge(opts.Db, latest);
                 opts.Events.Broadcast("update", StateApi.UpdateView(opts, found: false));
+                await Json(context, new { ok = true });
+                return true;
+            // Skip this version: not offered, downloaded or installed again. The next one is.
+            case "/api/update/skip":
+                if (updater?.OfferedVersion() is { } offered)
+                {
+                    SetSkipped(opts, offered);
+                    updater.SkipChanged();
+                }
                 await Json(context, new { ok = true });
                 return true;
             // Replace this install with the newest release and restart, said before the process exits.

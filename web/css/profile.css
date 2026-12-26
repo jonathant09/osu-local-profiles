@@ -663,23 +663,76 @@
 }
 
 /*
- * The update button, beside the tracking pill.
+ * The update pill, at the start of the bar's buttons. As quiet as the ones beside it, with a dot to
+ * be noticed by: an update installs by itself in time, so it can be ignored (roadmap 5.90).
  *
- * Deliberately the loudest thing on the header: it is only ever on screen when there is
- * genuinely a newer release, so it does not have to compete for attention on an ordinary
- * day, and it should be impossible to miss on the day it appears.
+ * The one button in the bar that gives way: short of room its text is cut, so it never
+ * makes the bar taller.
  */
+.update-wrap {
+  position: relative;
+  min-width: 0;
+}
+
 .update-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border-radius: 10000px;
   padding: 5px 14px;
   font-size: var(--fs-normal);
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--hsl-c1));
+  background-color: hsla(var(--hsl-b6), 0.75);
+}
+
+.update-pill::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background-color: hsl(var(--hsl-h1));
+}
+
+/* One everyone should have: its dot in the colour the notice about it has. */
+.update-pill--important::before {
+  background-color: var(--rank-d);
+}
+
+.update-pill:hover,
+.update-pill[aria-expanded="true"] {
+  background-color: hsla(var(--hsl-b5), 0.9);
+}
+
+.menu.update-menu {
+  width: 250px;
+}
+
+.update-menu__version {
+  padding: 8px 11px 2px;
   font-weight: 700;
-  color: hsl(var(--hsl-b6));
-  background-color: var(--yellow);
-  box-shadow: var(--box-shadow);
+}
+
+.update-menu__status {
+  padding: 0 11px 6px;
+  color: hsl(var(--hsl-l1));
+  font-size: var(--fs-normal);
+}
+
+/* On a phone the pill sits at the left, so the menu hangs from the whole row's right end. */
+@media (max-width: 560px) {
+  .update-wrap {
+    position: static;
+  }
+
+  .header-v4__actions {
+    position: relative;
+  }
 }
 
 /*
@@ -702,7 +755,7 @@
   max-width: min(560px, calc(100vw - 36px));
   padding: 10px 10px 10px 16px;
   border-radius: var(--radius-large);
-  border-left: 4px solid var(--yellow);
+  border-left: 4px solid hsl(var(--hsl-h1));
   background-color: hsl(var(--hsl-b5));
   color: hsl(var(--hsl-c1));
   box-shadow: 0 2px 12px rgb(0 0 0 / 50%);
@@ -722,12 +775,20 @@
   border-radius: 10000px;
   padding: 4px 12px;
   font-weight: 700;
-  color: hsl(var(--hsl-b6));
-  background-color: var(--yellow);
+  color: #fff;
+  background-color: hsl(var(--hsl-h2));
 }
 
 .update-nudge__open:hover {
-  background-color: var(--yellow-light);
+  background-color: hsl(var(--hsl-h1));
+}
+
+.update-nudge__open--quiet {
+  background-color: hsl(var(--hsl-b3));
+}
+
+.update-nudge__open--quiet:hover {
+  background-color: hsl(var(--hsl-b2));
 }
 
 .update-nudge__close {
@@ -782,15 +843,6 @@
   display: none;
 }
 
-.update-pill::before {
-  content: "↓";
-  font-weight: 700;
-}
-
-.update-pill:hover {
-  background-color: var(--yellow-light);
-}
-
 .update-versions {
   font-size: var(--fs-title-small-3);
 }
@@ -828,15 +880,19 @@
   grid-column: 2;
 }
 
-/* The app's own buttons: language, Settings and Quit. Ours, not osu-web's. */
+/* The app's own buttons: language, Settings and Quit. Ours, not osu-web's. Always one line. */
 .header-v4__actions {
   grid-column: 3;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  min-width: 0;
   padding: 7px 0;
+}
+
+.header-v4__actions > :not(.update-wrap) {
+  flex: none;
 }
 
 /*
@@ -892,6 +948,7 @@
    * circles centred in it.
    */
   .header-v4__actions {
+    margin-left: 10px;
     margin-right: calc((var(--gutter) - 30px) / 2 - var(--gutter));
   }
 }
@@ -8215,55 +8272,6 @@ body:has(#audioPlayer[data-audio-visible="1"]) .toasts {
   }
 }
 
-/*
- * An update downloading, then waiting: its text opens the update dialog, and once it is in,
- * Restart to update sits under it.
- */
-.update-notice__open {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  margin: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.update-notice__open .bar__fill {
-  display: block;
-}
-
-.update-notice:hover,
-.update-notice:focus-within {
-  background-color: hsla(var(--hsl-b6), 0.9);
-}
-
-.update-notice__restart {
-  margin-top: 2px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: var(--radius-base);
-  background-color: hsl(var(--hsl-h2));
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.update-notice__restart:hover:not(:disabled),
-.update-notice__restart:focus-visible {
-  background-color: hsl(var(--hsl-p));
-}
-
-.update-notice__restart:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 /* The pp breakdown under a score's judgements, and the osu! release it came from. */
 .score-stats__caption {
   display: flex;
@@ -8669,7 +8677,7 @@ s.bbcode-editor__glyph {
 /* language picker: a copy carries the one language it was saved in.         */
 /* ======================================================================== */
 
-.static-copy :is(#optionsBtn, .menu-wrap, .lang-wrap, #toggle, #updateBtn, #updateNudge, .quit-wrap, #stoppedNotice, #indexNotice, #importNotice, #favoritesNote,
+.static-copy :is(#optionsBtn, .menu-wrap, .lang-wrap, #toggle, .update-wrap, #updateNudge, #autoUpdateNotice, .quit-wrap, #stoppedNotice, #indexNotice, #importNotice, #favoritesNote,
   #starRatingNotice, #aboutEdit, #aboutActions, #coverEdit, #coverToggle, .section-order, .play-detail__grip, .counting-note__actions, [data-favorite], [data-unfavorite],
   [data-play-menu][data-context="card"], a[href*="/replay"], [data-pp-calc]) {
   display: none !important;

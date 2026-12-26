@@ -791,7 +791,7 @@ neomod and McOsu can play.
 | `scoreBackgroundDim` | `60` | how dark a score row's beatmap background is, `0` to `100` percent -- also **Background dim** under **Show beatmap backgrounds on scores** |
 | `scoreBackgroundBlur` | `0` | how blurred it is, `0` to `20` pixels -- also **Background blur** there |
 | `scoreThumbnails` | `false` | the beatmap's square cover between a score's grade and its title -- also **Show beatmap thumbnails on scores** |
-| `autoUpdate` | `false` | download new versions in the background and install them when you quit or next start -- also **Options -> Settings -> System -> Auto-update** |
+| `autoUpdate` | `true` | download new versions in the background and install them when you quit or next start -- also **Options -> Settings -> System -> Auto-update** |
 | `sharedFavorites` | `true` | one Favorite Beatmaps list for every profile |
 
 ## Sharing and backing up
@@ -876,18 +876,20 @@ requests from this computer, with no setting to change that.
 The app checks GitHub for a newer version when it starts and once a day while it runs. When there is
 one:
 
-- **Update to 1.x.x** appears at the top of the page and the tray icon gets a dot. The dialog lists
-  what each new version changes.
-- **Download update** downloads it, with its progress in the dialog and in the top right of the
-  page, which stays after the dialog is closed. **Restart to update** then installs it. **When I
-  quit** downloads it now and installs it when you quit. The tray menu's **Update to 1.x.x and
-  restart** does both in one go.
+- **Update** appears at the top of the page and the tray icon gets a dot. You can leave it: it
+  downloads in the background and installs when you quit or next start, never mid-session.
+- Its menu has the rest. **See what's new** lists what each new version changes. **Download update**
+  downloads it now, with its progress on the button, and **Restart to update** then installs it.
+  **Skip this version** hides it until the next one, or until you press **Check for updates** in
+  Settings. The tray menu's **Update to 1.x.x and restart** downloads and installs in one go.
 - After an update, the first start shows what it brought, once.
-- An update waiting two weeks, or one marked important, is also mentioned at the foot of the page.
+- An update marked important, or one two weeks old that isn't set to install, is also mentioned at
+  the foot of the page.
 
-**Options -> Settings -> System -> Auto-update** downloads new versions in the background and installs them when you quit
-or next start, never mid-session. It's off until you turn it on, and never downloads on a
-connection Windows or Linux reports as metered (macOS isn't asked).
+**Options -> Settings -> System -> Auto-update** turns the background part off. The app tells you
+about it once, and installs nothing by itself until you've answered. It waits a day after a release
+comes out, unless it's an important one, and never downloads on a connection Windows or Linux reports
+as metered (macOS isn't asked).
 
 An update downloads the whole app, about 65MB, and never touches `data/`.
 `"checkForUpdates": false` in `config.json` turns off every check.

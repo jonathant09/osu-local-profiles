@@ -58,8 +58,10 @@ The reasons are in `docs/architecture.md`.
   launcher restarts it itself (`test/launcher.test.ts`); the swapper only ever starts a
   launcher, never the app (`TestRelaunchPlan` in `tools/launcher/swap_test.go`).
 - **A waiting update installs only when asked, and only at a deliberate quit or a start**
-  (roadmap 5.66): "When I quit" or Auto-update (off by default), never on a metered connection
-  by itself, once per build (`attempts`). Never when stdin closes without `{"quit":true}`, which
+  (roadmap 5.66): "When I quit" or Auto-update, never on a metered connection
+  by itself, once per build (`attempts`). Auto-update is on by default, but installs nothing until
+  the page has said so and been answered (`AppConfig.AutoUpdates`, roadmap 5.90), leaves a release
+  its first day, and never touches a skipped version. Never when stdin closes without `{"quit":true}`, which
   means the launcher died or the system is shutting down. Every swapper keeps `--no-relaunch`:
   an older app hands the swap to the newer one's.
 - **A release is its four zips and nothing else** (roadmap 5.69): no update parts, manifests or

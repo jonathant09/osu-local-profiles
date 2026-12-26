@@ -35,6 +35,9 @@ internal sealed partial class Updater
     /// <summary>How often a running app asks GitHub again, and an hour after a check that failed.</summary>
     public const double CheckEveryMs = 24 * 60 * 60_000;
     public const double RetryFailedMs = 60 * 60_000;
+
+    /// <summary>How long Auto-update leaves a new release before downloading it, so a broken one can be withdrawn first.</summary>
+    public const double AutoWaitMs = 24 * 60 * 60_000;
     private static readonly TimeSpan LookEvery = TimeSpan.FromMinutes(10);
 
     private readonly object gate = new();
@@ -43,13 +46,14 @@ internal sealed partial class Updater
     private readonly Func<string?> version;
     private readonly Func<bool> autoUpdate;
     private readonly Func<bool> checking;
+    private readonly Func<string?> skipped;
     private readonly Func<string, string?> env;
     private readonly HttpClient http;
     private readonly string platform;
     private readonly string arch;
 
     // The state, as UpdateState lists it.
-    private string? latestVersion, releaseUrl, blocked, error, checkedAt, nudge, ready, prepareError;
+    private string? latestVersion, publishedAt, releaseUrl, blocked, error, checkedAt, nudge, ready, prepareError;
     private bool available, applying, installOnQuit, preparingNow;
     private bool? metered;
     private double? downloadedBytes;
@@ -67,13 +71,14 @@ internal sealed partial class Updater
     public event Action<UpdateState, bool>? Changed;
 
     public Updater(string installDir, string dataDir, Func<string?> version, Func<bool> autoUpdate, Func<bool> checking,
-        Func<string, string?>? env = null, HttpMessageHandler? handler = null, string? platform = null, string? arch = null)
+        Func<string?>? skipped = null, Func<string, string?>? env = null, HttpMessageHandler? handler = null, string? platform = null, string? arch = null)
     {
         this.installDir = installDir;
         this.dataDir = dataDir;
         this.version = version;
         this.autoUpdate = autoUpdate;
         this.checking = checking;
+        this.skipped = skipped ?? (() => null);
         this.env = env ?? Environment.GetEnvironmentVariable;
         http = new HttpClient(handler ?? new SocketsHttpHandler { AllowAutoRedirect = true }) { Timeout = Timeout.InfiniteTimeSpan };
         this.platform = platform ?? Browser.Platform;
@@ -85,7 +90,7 @@ internal sealed partial class Updater
     {
         lock (gate)
         {
-            return new UpdateState(version(), latestVersion, available, releaseUrl, blocked, error, checkedAt, applying, [.. notes], changelogUrl,
+            return new UpdateState(version(), latestVersion, available && !Skipped(latestVersion), releaseUrl, blocked, error, checkedAt, applying, [.. notes], changelogUrl,
                 nudge, ready, installOnQuit, preparingNow, prepareError, downloadedBytes, metered, autoUpdate(), receivedBytes, totalBytes);
         }
     }
@@ -93,8 +98,11 @@ internal sealed partial class Updater
     /// <summary>The version to offer, or null: newer, built for this platform, and an install that can take it.</summary>
     public string? OfferedVersion()
     {
-        lock (gate) return available && blocked is null ? latestVersion : null;
+        lock (gate) return available && blocked is null && !Skipped(latestVersion) ? latestVersion : null;
     }
+
+    /// <summary>"Skip this version" was pressed for this one.</summary>
+    private bool Skipped(string? v) => v is not null && skipped() == v;
 
     private void Announce()
     {
@@ -317,6 +325,7 @@ internal sealed partial class Updater
             lock (gate)
             {
                 latestVersion = release.Version;
+                publishedAt = release.PublishedAt;
                 releaseUrl = release.ReleaseUrl;
                 // A newer release with no build for this platform is not an update here.
                 if (newer && asset is null)
@@ -331,6 +340,8 @@ internal sealed partial class Updater
                 notes = found;
                 nudge = Notes.NudgeFor(notes, Js.Now());
             }
+            // A release withdrawn since Auto-update downloaded it is not installed.
+            if (UsableReady() is { Requested: "auto" } waiting && Notes.CompareVersions(waiting.Version, release.Version) > 0) DropReady();
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -369,7 +380,13 @@ internal sealed partial class Updater
         {
             string? at, failed;
             lock (gate) (at, failed) = (checkedAt, error);
-            if (applying || !checking() || !CheckDue(at, failed, Js.Now())) return;
+            if (applying || !checking()) return;
+            if (!CheckDue(at, failed, Js.Now()))
+            {
+                // Its first day may be over since the check that found it.
+                MaybePrepare();
+                return;
+            }
             if (Interlocked.Exchange(ref inFlight, 1) == 1) return;
             _ = (check ?? (() => CheckForUpdate()))().ContinueWith(_ => Interlocked.Exchange(ref inFlight, 0), TaskScheduler.Default);
         }
@@ -511,7 +528,7 @@ internal sealed partial class Updater
     {
         var waiting = ReadReady();
         var current = version();
-        if (waiting is null || current is null || Notes.CompareVersions(current, waiting.Version) >= 0) return null;
+        if (waiting is null || current is null || Notes.CompareVersions(current, waiting.Version) >= 0 || Skipped(waiting.Version)) return null;
         return File.Exists(Path.Combine(dataDir, "update", waiting.Version, "package.json")) ? waiting : null;
     }
 
@@ -568,6 +585,12 @@ internal sealed partial class Updater
             var release = await FetchLatestRelease(repo);
             var current = version();
             if (current is null || Notes.CompareVersions(current, release.Version) >= 0) throw new InvalidOperationException($"already on {current ?? "an unknown version"}");
+            // A newer one came out since the check: left its day too, and looked at again within the hour.
+            if (requested == "auto" && (Skipped(release.Version) || TooNew(release.PublishedAt, Notes.FromBody(release.Body, release.Version, release.PublishedAt))))
+            {
+                lock (gate) failedPrepare = (latestVersion, Js.Now());
+                return;
+            }
             var waiting = UsableReady();
             if (waiting?.Version != release.Version)
             {
@@ -599,17 +622,29 @@ internal sealed partial class Updater
         }
     }
 
-    /// <summary>Auto-update's half: a newer release downloaded ahead of time, unless metered, waiting already, or failed within the hour.</summary>
+    /// <summary>Auto-update's half: a newer release downloaded ahead of time, unless metered, skipped, under a day old, waiting already, or failed within the hour.</summary>
     private void MaybePrepare()
     {
         lock (gate)
         {
             if (!autoUpdate() || !available || blocked is not null) return;
             if (metered == true || applying || preparing is not null) return;
-            if (ready == latestVersion) return;
+            if (ready == latestVersion || Skipped(latestVersion) || TooNew(publishedAt, notes)) return;
             if (failedPrepare is { } failed && failed.Version == latestVersion && Js.Now() - failed.At < RetryFailedMs) return;
         }
         _ = PrepareUpdate("auto").ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
+    }
+
+    /// <summary>Out for less than <see cref="AutoWaitMs"/>, unless it is one everyone should have.</summary>
+    internal static bool TooNew(string? published, List<VersionNotes> missing) =>
+        published is not null && Js.Now() - Js.DateParse(published) < AutoWaitMs && !missing.Any(n => n.Important);
+
+    /// <summary>"Skip this version" pressed: a build of it that is waiting goes.</summary>
+    public void SkipChanged()
+    {
+        if (Skipped(ReadReady()?.Version)) DropReady();
+        RefreshReady();
+        Announce();
     }
 
     /// <summary>Options -> Settings -> System -> Auto-update changed. Turned off, a build it downloaded is not installed.</summary>

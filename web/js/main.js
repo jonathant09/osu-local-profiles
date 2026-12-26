@@ -2041,13 +2041,11 @@ $('optLazerScoring').onclick = async () => {
 function renderUpdate() {
   const u = app.update ?? {};
   $('updateBtn').hidden = !u.available || u.blocked !== null;
-  // Which version, on the button itself: a reason to press it, where "Update available" is not.
-  if (!$('updateBtn').hidden && u.latestVersion) {
-    $('updateBtn').textContent = t('update.button', { version: u.latestVersion });
-  }
+  if ($('updateBtn').hidden) openUpdateMenu(false);
+  else renderUpdatePill();
   $('autoUpdateSetting').checked = app.config?.autoUpdate === true;
   renderNudge();
-  renderUpdateNotice();
+  renderAutoUpdateNotice();
   if (!$('updateModal').hidden) renderUpdateProgress();
   openUpdateFromLink();
   showWhatsNew();
@@ -2166,33 +2164,111 @@ function renderUpdateProgress() {
   else $('updateHint').innerHTML = '&nbsp;';
 }
 
+/** Updates install by themselves: on, and its one-time message answered. */
+const autoUpdates = () => app.config?.autoUpdate === true && app.config.autoUpdateTold === true;
+
 /*
- * The same in the cover's corner, so it can be followed with the dialog closed: the download's
- * bar while it runs, then Restart to update. Clicking its text opens the dialog again.
+ * The pill in the bar, and its menu: "Update", or how far the download has got. From the live
+ * feed, so both follow a download with nothing open.
  */
-function renderUpdateNotice() {
+function renderUpdatePill() {
   const u = app.update ?? {};
   const waiting = updateWaiting(u);
   const downloading = Boolean(u.preparing) || (Boolean(u.applying) && u.receivedBytes != null);
-  const offered = u.available && u.blocked == null;
-  $('updateNotice').hidden = !offered || !(downloading || waiting || applyingHere);
-  if ($('updateNotice').hidden) return;
-  const d = updateDownload(u);
   const version = u.latestVersion ?? '';
-  $('updateNoticeTitle').textContent = downloading
+  const d = updateDownload(u);
+  const pill = $('updateBtn');
+  pill.textContent = applyingHere
+    ? t('update.restarting')
+    : downloading && !d.sweeping
+      ? `${Math.floor(d.done * 100)}%`
+      : t('updateBtn');
+  pill.title = downloading
     ? t('update.noticeDownloading', { version })
-    : t('update.noticeReady', { version });
-  $('updateNoticeDetail').textContent = downloading && !d.sweeping ? `${Math.floor(d.done * 100)}%` : '';
-  $('updateNoticeBar').hidden = !downloading;
-  $('updateNotice').classList.toggle('index-notice--counting', downloading && d.sweeping);
-  $('updateNoticeFill').style.setProperty('--fill', `${d.done * 100}%`);
-  $('updateNoticeOpen').title = downloading ? d.text : '';
-  $('updateNoticeRestart').hidden = !waiting && !applyingHere;
-  $('updateNoticeRestart').disabled = applyingHere;
-  $('updateNoticeRestart').textContent = applyingHere ? t('update.restarting') : t('update.restart');
+    : waiting
+      ? t('update.noticeReady', { version })
+      : t('updateTitle');
+  pill.setAttribute('aria-label', pill.title);
+  pill.classList.toggle('update-pill--important', u.nudge === 'important');
+
+  $('updateMenuVersion').textContent = `${u.currentVersion ?? '?'} → ${version}`;
+  let status = '';
+  if (downloading) status = d.text;
+  else if (waiting && u.installOnQuit) status = t('update.installsOnQuit', { version });
+  else if (waiting) status = t('update.noticeReady', { version });
+  else if (u.prepareError) status = u.prepareError;
+  else if (autoUpdates()) status = u.metered ? t('update.metered') : t('updateMenu.soon');
+  $('updateMenuStatus').textContent = status;
+  $('updateMenuStatus').hidden = status === '';
+  $('updateMenuQuit').hidden = waiting && u.installOnQuit;
+  $('updateMenuNow').textContent = waiting ? t('update.restart') : t('update.download');
+  $('updateMenuNow').hidden = downloading;
+  for (const id of ['updateMenuQuit', 'updateMenuNow', 'updateMenuSkip']) $(id).disabled = applyingHere;
 }
 
-$('updateNoticeOpen').onclick = () => openUpdate();
+function openUpdateMenu(open) {
+  $('updateMenu').hidden = !open;
+  $('updateBtn').setAttribute('aria-expanded', String(open));
+}
+
+$('updateBtn').onclick = () => openUpdateMenu($('updateMenu').hidden);
+// Caught on the way down: the other menus' buttons stop their clicks from reaching the page.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.update-wrap')) openUpdateMenu(false);
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('updateMenu').hidden) return;
+  openUpdateMenu(false);
+  $('updateBtn').focus();
+});
+
+$('updateMenuNotes').onclick = () => {
+  openUpdateMenu(false);
+  openUpdate();
+};
+$('updateMenuQuit').onclick = () => {
+  openUpdateMenu(false);
+  void updateWhenIQuit().catch((err) => toast(err.message));
+};
+$('updateMenuNow').onclick = () => {
+  openUpdateMenu(false);
+  if (updateWaiting(app.update ?? {})) void restartToUpdate();
+  else void downloadUpdate((message) => toast(message));
+};
+$('updateMenuSkip').onclick = async () => {
+  openUpdateMenu(false);
+  const version = app.update?.latestVersion ?? '';
+  try {
+    await postJson('/api/update/skip', {}, 'skipping that failed');
+    toast(t('updateMenu.skipped', { version }));
+  } catch (err) {
+    toast(err.message);
+  }
+};
+
+/*
+ * Said once, to everyone: updates install by themselves. Nothing does until it is answered, here
+ * or with Settings' own switch. Not in a copy that cannot update itself.
+ */
+function renderAutoUpdateNotice() {
+  const u = app.update ?? {};
+  const asks = !isStatic && app.config?.autoUpdate === true && app.config.autoUpdateTold === false;
+  $('autoUpdateNotice').hidden = !asks || u.blocked != null || !u.checkedAt;
+  if (!$('autoUpdateNotice').hidden) $('updateNudge').hidden = true;
+}
+
+async function answerAutoUpdate(change) {
+  try {
+    const c = await postJson('/api/app-config', change, 'saving that failed');
+    app = { ...app, config: c.config };
+    renderUpdate();
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+$('autoUpdateNoticeOk').onclick = () => void answerAutoUpdate({ autoUpdateTold: true });
+$('autoUpdateNoticeOff').onclick = () => void answerAutoUpdate({ autoUpdate: false });
 
 /* ----------------------------------------------------- the notice above */
 
@@ -2205,7 +2281,9 @@ let nudgeClosedHere = false;
  */
 function renderNudge() {
   const u = app.update ?? {};
-  const show = !isStatic && !nudgeClosedHere && Boolean(u.nudgeShown) && !$('updateBtn').hidden;
+  // Two weeks behind means nothing about one that installs at the next quit.
+  const settled = u.nudge !== 'important' && updateWaiting(u) && u.installOnQuit;
+  const show = !isStatic && !nudgeClosedHere && Boolean(u.nudgeShown) && !settled && !$('updateBtn').hidden;
   $('updateNudge').hidden = !show;
   if (!show) return;
   const important = u.nudge === 'important';
@@ -2349,13 +2427,17 @@ function openUpdate() {
  * When I quit: download now, install at the next quit (or start). The page is told how the
  * download goes on the live feed, which redraws the line under the notes.
  */
+async function updateWhenIQuit() {
+  await postJson('/api/update/later', {}, 'the download could not start');
+  // Shown at once; the live feed takes it from here.
+  if (!updateWaiting(app.update ?? {})) app = { ...app, update: { ...app.update, preparing: true } };
+  renderUpdate();
+}
+
 $('updateLater').onclick = async () => {
   $('updateLater').disabled = true;
   try {
-    await postJson('/api/update/later', {}, 'the download could not start');
-    // Shown at once; the live feed takes it from here.
-    app = { ...app, update: { ...app.update, preparing: true } };
-    renderUpdate();
+    await updateWhenIQuit();
   } catch (err) {
     $('updateHint').textContent = err.message;
     $('updateLater').disabled = false;
@@ -2364,7 +2446,6 @@ $('updateLater').onclick = async () => {
 
 const closeUpdate = () => { $('updateModal').hidden = true; };
 
-$('updateBtn').onclick = openUpdate;
 $('updateCancel').onclick = closeUpdate;
 closeOnBackdrop($('updateModal'), closeUpdate);
 
@@ -2372,14 +2453,14 @@ closeOnBackdrop($('updateModal'), closeUpdate);
  * Download: fetch the build now and let it wait, checked, for Restart to update. Nothing is
  * installed by this press, and not at a quit either unless Auto-update is on.
  */
-async function downloadUpdate() {
+async function downloadUpdate(failed = (message) => { $('updateHint').textContent = message; }) {
   $('updateConfirm').disabled = true;
   try {
     await postJson('/api/update/download', {}, 'the download could not start');
     app = { ...app, update: { ...app.update, preparing: true, prepareError: null } };
     renderUpdate();
   } catch (err) {
-    $('updateHint').textContent = err.message;
+    failed(err.message);
     $('updateConfirm').disabled = false;
   }
 }
@@ -2387,7 +2468,7 @@ async function downloadUpdate() {
 /*
  * Restart to update: install the build that is waiting and restart into it. The app exits as
  * part of succeeding here, so the request is expected to be the last one this page ever makes:
- * a dropped connection after a 200 is the update working, not failing. From the cover's notice
+ * a dropped connection after a 200 is the update working, not failing. From the pill's menu
  * the dialog is closed, so what happens is said as a toast.
  */
 async function restartToUpdate() {
@@ -2396,7 +2477,7 @@ async function restartToUpdate() {
   $('updateConfirm').textContent = t('update.restarting');
   $('updateLater').disabled = true;
   $('updateHint').innerHTML = '&nbsp;';
-  renderUpdateNotice();
+  renderUpdatePill();
   try {
     const d = await postJson('/api/update/apply', {}, 'the update failed');
     const said = `${d.message} ${t('update.startYourself')}`;
@@ -2412,7 +2493,6 @@ async function restartToUpdate() {
 }
 
 $('updateConfirm').onclick = () => (updateWaiting(app.update ?? {}) ? restartToUpdate() : downloadUpdate());
-$('updateNoticeRestart').onclick = () => restartToUpdate();
 
 /* ------------------------------------------------------------------- quit */
 
@@ -7336,15 +7416,15 @@ on('osu-progress', (e) => {
 // frozen. The final `recompute` event is handled by whoever started it.
 on('recompute-progress', (e) => renderRecalcNotice(JSON.parse(e.data)));
 /*
- * A newer release, found by the daily check while the app has been running. Said once, since
- * the button that appears is easy to miss on a page that has been open for days.
+ * A newer release, found by the daily check while the app has been running. Said once, and only
+ * where it will not install by itself: the button is quiet, and easy to miss.
  */
 on('update', (e) => {
   const before = app.update ?? {};
   const { found, ...update } = JSON.parse(e.data);
   app = { ...app, update };
   renderUpdate();
-  if (found && !$('updateBtn').hidden) toast(t('update.found', { version: update.latestVersion }));
+  if (found && !autoUpdates() && !$('updateBtn').hidden) toast(t('update.found', { version: update.latestVersion }));
   // Downloaded by Auto-update or When I quit: said once, since nothing else on screen changes.
   else if (update.ready && update.ready !== before.ready && update.installOnQuit) {
     toast(t('update.installsOnQuit', { version: update.ready }));

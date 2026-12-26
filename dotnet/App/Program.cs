@@ -89,13 +89,20 @@ if (reset.Count > 0)
     Console.WriteLine($"\n  Reset: {string.Join(", ", AppReset.Parts.Where(reset.Contains))}");
 }
 
+if (!checkOnly)
+{
+    AppConfig.SwitchAutoUpdateOn(paths.DataDir);
+    config = AppConfig.Load(paths.DataDir);
+}
+
 /*
  * The update check and the update itself, reading config.json's switches on every use so a
  * change applies at once.
  */
 var updater = new OsuLocalProfiles.Update.Updater(paths.InstallDir, paths.DataDir, paths.Version,
-    () => config["autoUpdate"] is { ValueKind: System.Text.Json.JsonValueKind.True },
-    () => config["checkForUpdates"] is not { ValueKind: System.Text.Json.JsonValueKind.False });
+    () => config.AutoUpdates,
+    () => config["checkForUpdates"] is not { ValueKind: System.Text.Json.JsonValueKind.False },
+    () => config.SkippedUpdate);
 
 /*
  * A newer build downloaded ahead of time, by Auto-update or "When I quit", that the last run did

@@ -1264,6 +1264,14 @@ failed check shows nothing.
   is tracked), and only if the user asked ("When I quit") or Auto-update is on. **One attempt
   each**: a start that finds `attempts > 0` still on the old version drops it, or a failing swap
   would stop the app ever starting.
+- **Auto-update is on by default** (roadmap 5.90). config.json holds every key, defaults included, so
+  an "off" from before can't be told from one never chosen: `AppConfig.SwitchAutoUpdateOn` turns it on
+  once for everyone, at the first start with no `autoUpdateTold`. It does nothing until the page's
+  message is answered (`AppConfig.AutoUpdates`). A copy with `checkForUpdates: false` stays off.
+- **A release gets its first day** before Auto-update downloads it (`Updater.TooNew`), unless it is
+  marked important, and one withdrawn after it was downloaded is dropped at the next check.
+- **Skip this version** is `skippedUpdate` in config.json: never offered, downloaded or installed, until
+  a newer one or a check asked for by hand.
 - **A deliberate quit** is the page's Quit, Ctrl+C, or the tray's Quit, which writes
   `{"quit":true}` down stdin before closing it (`stopWhenLauncherCloses`). The launcher dying or the
   system shutting down closes stdin with no such line, and never starts a swap that could be cut off

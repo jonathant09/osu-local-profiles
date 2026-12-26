@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Updates install by themselves when you quit.** The app tells you once and waits for your answer.
+  Turn it off there or in **Settings → System → Auto-update**.
+
+- **A quieter Update button.** Its menu can also skip a version.
+
 - **Country ranking, from osu! itself.** Connect the osu! API in **Settings → Scores & pp** with an
   OAuth application of your own, and the profile shows where its pp places in your country. The
   global rank can come from there too.

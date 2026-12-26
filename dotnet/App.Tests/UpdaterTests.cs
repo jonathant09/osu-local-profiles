@@ -23,8 +23,9 @@ public sealed class UpdaterTests : IDisposable
         return dir;
     }
 
-    private static Updater For(string dir, string version = "1.26.0", Func<string, HttpResponseMessage>? github = null, string platform = "win32") =>
-        new(dir, Path.Combine(dir, "data"), () => version, () => false, () => true,
+    private static Updater For(string dir, string version = "1.26.0", Func<string, HttpResponseMessage>? github = null, string platform = "win32",
+        Func<bool>? auto = null, Func<string?>? skipped = null) =>
+        new(dir, Path.Combine(dir, "data"), () => version, auto ?? (() => false), () => true, skipped,
             handler: github is null ? null : new FakeOsu(github), platform: platform, arch: "x64");
 
     [Fact]
@@ -286,7 +287,7 @@ public sealed class UpdaterTests : IDisposable
     }
 
     /// <summary>An install of 1.26.0 whose GitHub offers a real 1.27.0 build, and that build's size.</summary>
-    private (Updater Updater, int Size) WithRelease127(string dir)
+    private (Updater Updater, int Size) WithRelease127(string dir, Func<bool>? auto = null, Func<string?>? skipped = null, string published = "2026-01-01T00:00:00Z")
     {
         File.WriteAllText(Path.Combine(dir, "package.json"), """{"version":"1.26.0","repository":{"url":"git+https://github.com/x/y.git"}}""");
         Directory.CreateDirectory(Path.Combine(dir, "app"));
@@ -300,9 +301,9 @@ public sealed class UpdaterTests : IDisposable
             .. Enumerable.Range(0, 8).Select(i => (folder + $"web/{i}.js", "x"u8.ToArray(), (int?)null)),
         ]);
         const string asset = "osu-local-profiles-1.27.0-win-x64.zip";
-        var updater = For(dir, github: url =>
+        var updater = For(dir, auto: auto, skipped: skipped, github: url =>
             url.EndsWith("/releases/latest", StringComparison.Ordinal)
-                ? FakeOsu.Answer(ReleaseJson("v1.27.0", asset).Replace("\"size\":5", $"\"size\":{zip.Length}"))
+                ? FakeOsu.Answer(ReleaseJson("v1.27.0", asset).Replace("\"size\":5", $"\"size\":{zip.Length}").Replace("2026-01-01T00:00:00Z", published))
                 : url.EndsWith(asset, StringComparison.Ordinal)
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(zip) }
                     : FakeOsu.Answer("[]"));
@@ -337,6 +338,87 @@ public sealed class UpdaterTests : IDisposable
         await updater.PrepareUpdate("user");
         Assert.True(updater.State().InstallOnQuit);
         Assert.Contains("\"requested\":\"user\"", File.ReadAllText(Path.Combine(dir, "data", "update", "ready.json")));
+    }
+
+    [Fact]
+    public async Task Skipping_a_version_stops_offering_it_and_drops_its_build_until_a_newer_one()
+    {
+        var dir = Tmp();
+        string? skip = null;
+        var (updater, _) = WithRelease127(dir, skipped: () => skip);
+        await updater.CheckForUpdate();
+        await updater.PrepareUpdate("user");
+        Assert.True(updater.State().InstallOnQuit);
+
+        skip = "1.27.0";
+        updater.SkipChanged();
+        Assert.False(updater.State().Available);
+        Assert.Null(updater.State().Ready);
+        Assert.Null(updater.OfferedVersion());
+        Assert.Null(updater.InstallAtQuit());
+        Assert.False(Directory.Exists(Path.Combine(dir, "data", "update", "1.27.0")));
+
+        // The version after the skipped one is offered as any other.
+        skip = "1.26.5";
+        Assert.Equal("1.27.0", updater.OfferedVersion());
+    }
+
+    [Fact]
+    public async Task Auto_update_leaves_a_release_its_first_day_unless_it_is_important()
+    {
+        var hourAgo = DateTimeOffset.UtcNow.AddHours(-1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        List<VersionNotes> ordinary = [new("1.27.0", null, false, [])];
+        Assert.True(Updater.TooNew(hourAgo, ordinary));
+        Assert.False(Updater.TooNew(hourAgo, [ordinary[0] with { Important = true }]));
+        Assert.False(Updater.TooNew("2026-01-01T00:00:00Z", ordinary));
+        Assert.False(Updater.TooNew(null, ordinary));
+
+        // Offered at once, but nothing downloads by itself; asked for, it does.
+        var dir = Tmp();
+        var (updater, _) = WithRelease127(dir, auto: () => true, published: hourAgo);
+        await updater.CheckForUpdate();
+        Assert.Equal("1.27.0", updater.OfferedVersion());
+        Assert.False(updater.State().Preparing);
+        await updater.PrepareUpdate("auto");
+        Assert.Null(updater.State().Ready);
+        await updater.PrepareUpdate("user");
+        Assert.Equal("1.27.0", updater.State().Ready);
+    }
+
+    [Fact]
+    public async Task A_release_withdrawn_after_Auto_update_downloaded_it_is_not_installed()
+    {
+        var dir = Tmp();
+        var (updater, _) = WithRelease127(dir, auto: () => true);
+        await updater.PrepareUpdate("auto");
+        Assert.True(updater.State().InstallOnQuit);
+        var after = For(dir, auto: () => true, github: url => FakeOsu.Answer(url.EndsWith("/releases/latest", StringComparison.Ordinal) ? ReleaseJson("v1.26.0") : "[]"));
+        Assert.Equal("1.27.0", after.State().Ready);
+        await after.CheckForUpdate();
+        Assert.Null(after.State().Ready);
+        Assert.Null(after.InstallAtQuit());
+    }
+
+    [Theory]
+    // Never chosen, or turned off by hand: a config.json holds the same either way, so both go on and are told.
+    [InlineData("""{"autoUpdate": false}""", true, false)]
+    [InlineData("""{"port": 7272}""", true, false)]
+    // Already in use, or never checking for updates: nothing to say.
+    [InlineData("""{"autoUpdate": true}""", true, true)]
+    [InlineData("""{"autoUpdate": false, "checkForUpdates": false}""", false, true)]
+    // Only once: turned off since, it stays off.
+    [InlineData("""{"autoUpdate": false, "autoUpdateTold": true}""", false, true)]
+    [InlineData("""{"autoUpdate": true, "autoUpdateTold": false}""", true, false)]
+    public void Auto_update_goes_on_once_for_a_config_from_before_and_waits_to_be_told(string before, bool on, bool told)
+    {
+        var dir = Tmp();
+        File.WriteAllText(Path.Combine(dir, "config.json"), before);
+        AppConfig.SwitchAutoUpdateOn(dir);
+        AppConfig.SwitchAutoUpdateOn(dir);
+        var config = AppConfig.Load(dir);
+        Assert.Equal(on, config["autoUpdate"]!.Value.GetBoolean());
+        Assert.Equal(told, config["autoUpdateTold"]!.Value.GetBoolean());
+        Assert.Equal(on && told, config.AutoUpdates);
     }
 
     [Fact]

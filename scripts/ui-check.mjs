@@ -3861,16 +3861,49 @@ check(
   // This script normally runs against the dev tree, where updating would overwrite the repo.
   u.currentVersion === null || u.blocked !== null ? 'blocked' : 'packaged',
 );
-// The cover's corner shows a download, or Restart to update once it is in, and nothing else.
 check(
-  'the update notice shows only while one downloads or waits',
-  await shown('updateNotice'),
-  u.available === true && u.blocked === null && (u.preparing || (u.ready != null && u.ready === u.latestVersion)) ? 'grid' : 'none',
+  'it never makes the bar taller, however long its text',
+  await evaluate(`(() => {
+    const pill = document.getElementById('updateBtn');
+    const bar = document.querySelector('.header-v4__row--bar');
+    const { hidden, textContent } = pill;
+    pill.hidden = true;
+    const without = bar.offsetHeight;
+    pill.hidden = false;
+    pill.textContent = 'Update '.repeat(60);
+    const taller = bar.offsetHeight - without;
+    pill.textContent = textContent;
+    pill.hidden = hidden;
+    return taller;
+  })()`),
+  0,
+);
+check(
+  'its menu opens on a press and closes on a click elsewhere, without leaving the window',
+  await evaluate(`(() => {
+    const pill = document.getElementById('updateBtn');
+    const menu = document.getElementById('updateMenu');
+    const { hidden } = pill;
+    pill.hidden = false;
+    pill.click();
+    const box = menu.getBoundingClientRect();
+    const seen = [!menu.hidden, box.left >= 0 && box.right <= innerWidth];
+    document.body.click();
+    pill.hidden = hidden;
+    return [...seen, menu.hidden].join();
+  })()`),
+  'true,true,true',
+);
+check(
+  'the message about Auto-update shows only until it is answered',
+  await evaluate("document.getElementById('autoUpdateNotice').hidden"),
+  !(await evaluate(`fetch('/api/state').then((r) => r.json()).then(({ app }) =>
+    app.config.autoUpdate && !app.config.autoUpdateTold && app.update.blocked == null && Boolean(app.update.checkedAt))`)),
 );
 check(
   'the dialog downloads first and restarts second',
   await evaluate(`(() => {
-    document.getElementById('updateBtn').hidden || document.getElementById('updateBtn').click();
+    document.getElementById('updateBtn').hidden || document.getElementById('updateMenuNotes').click();
     const label = document.getElementById('updateConfirm').textContent;
     document.getElementById('updateCancel').click();
     return label;

@@ -81,7 +81,7 @@ internal static class StateApi
     internal static Dictionary<string, object?> UpdateView(ServerOptions opts, bool? found = null)
     {
         var state = opts.Updater?.State() ?? new UpdateState(opts.Paths.Version(), null, false, null, null, null, null, false, [], Notes.ChangelogUrl,
-            null, null, false, false, null, null, null, opts.Config["autoUpdate"] is { ValueKind: JsonValueKind.True });
+            null, null, false, false, null, null, null, opts.Config.AutoUpdates);
         var view = new Dictionary<string, object?>();
         foreach (var (key, value) in Js.Entries(JsonText.From(state))) view[key] = value;
         view["nudgeShown"] = Notes.NudgeShown(state.Nudge, state.Notes, Notes.NudgeDismissal(opts.Db), Js.Now());

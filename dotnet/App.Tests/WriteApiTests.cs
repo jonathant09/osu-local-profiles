@@ -201,6 +201,8 @@ public sealed class WriteApiTests : IAsyncLifetime
         Assert.Equal("yes", root.GetProperty("handEdited").GetString());
         Assert.True(root.GetProperty("autoUpdate").GetBoolean());
         Assert.True(root.GetProperty("checkForUpdates").GetBoolean());
+        // Choosing it answers the message about it.
+        Assert.True(root.GetProperty("autoUpdateTold").GetBoolean());
         // Each write goes into the file as it is now, so the earlier ones went with the file replaced
         // above, while the running app keeps what it was told.
         Assert.True(root.GetProperty("openBrowser").GetBoolean());

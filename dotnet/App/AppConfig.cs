@@ -116,7 +116,12 @@ internal sealed class AppConfig
         ["country"] = JsonText.From(""),
         ["tagline"] = JsonText.From(""),
         ["checkForUpdates"] = JsonText.From(true),
-        ["autoUpdate"] = JsonText.From(false),
+        ["autoUpdate"] = JsonText.From(true),
+        // Whether the page has said that updates install by themselves, and been answered. Until then
+        // Auto-update does nothing (AutoUpdates).
+        ["autoUpdateTold"] = JsonText.From(false),
+        // The one version "Skip this version" was pressed for, never offered or installed; empty for none.
+        ["skippedUpdate"] = JsonText.From(""),
         // Rank curves built from data.ppy.sh's newer dumps (Calc/RankRefresh.cs). Off, nothing is asked of it.
         ["updateRankEstimates"] = JsonText.From(true),
         // osu!stable read while it runs, as overlay tools do (Tracker/StableWatcher.cs). Off, nothing reads it.
@@ -153,6 +158,42 @@ internal sealed class AppConfig
             return current;
         }
     }
+
+    /// <summary>
+    /// Auto-update switched on, once, in a config.json from before it was the default (roadmap 5.90).
+    /// Every key is written with its default, so an "off" there may never have been chosen: it goes on
+    /// for everyone, and the page says so before anything installs. Somebody already using it is not
+    /// told again, and a copy that never checks for updates stays off.
+    /// </summary>
+    public static void SwitchAutoUpdateOn(string dataDir)
+    {
+        lock (FileGate)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataDir, "config.json")));
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || doc.RootElement.TryGetProperty("autoUpdateTold", out _)) return;
+                var was = doc.RootElement.TryGetProperty("autoUpdate", out var on) && on.ValueKind == JsonValueKind.True;
+                var never = doc.RootElement.TryGetProperty("checkForUpdates", out var check) && check.ValueKind == JsonValueKind.False;
+                Update(dataDir, c =>
+                {
+                    c["autoUpdate"] = JsonText.From(!never);
+                    c["autoUpdateTold"] = JsonText.From(was || never);
+                });
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            {
+                /* no file yet, or not readable now: the defaults, or the next start */
+            }
+        }
+    }
+
+    /// <summary>Whether updates install by themselves: switched on, and the page has said so and been answered.</summary>
+    public bool AutoUpdates =>
+        this["autoUpdate"] is { ValueKind: JsonValueKind.True } && this["autoUpdateTold"] is { ValueKind: JsonValueKind.True };
+
+    /// <summary>The version "Skip this version" was pressed for, or null.</summary>
+    public string? SkippedUpdate => Js.IsString(this["skippedUpdate"], out var skipped) && skipped.Length > 0 ? skipped : null;
 
     /// <summary>config.json over the defaults; the defaults alone when it is missing, unreadable or not JSON.</summary>
     public static AppConfig Load(string dataDir) => Read(dataDir, strict: false);
@@ -359,6 +400,7 @@ internal sealed class AppConfig
         ["scoreBackgroundBlur"] = ScoreBackgroundBlur(this["scoreBackgroundBlur"]) ?? 0,
         ["scoreThumbnails"] = this["scoreThumbnails"] is { ValueKind: JsonValueKind.True },
         ["autoUpdate"] = this["autoUpdate"] is { ValueKind: JsonValueKind.True },
+        ["autoUpdateTold"] = this["autoUpdateTold"] is { ValueKind: JsonValueKind.True },
         ["updateRankEstimates"] = this["updateRankEstimates"] is not { ValueKind: JsonValueKind.False },
         ["readStableMemory"] = this["readStableMemory"] is not { ValueKind: JsonValueKind.False },
     };

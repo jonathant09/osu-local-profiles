@@ -101,6 +101,7 @@ does not have to make it again.
 | 5.87 | First Place Ranks                                         | done   |
 | 5.88 | Torii's and Ritsu's mods                                  | done   |
 | 5.89 | Watch profiles: an osu! account, read only                | todo   |
+| 5.90 | A quiet Update button, and updates that install at quit   | done   |
 
 ## Constraints on every item
 
@@ -1305,7 +1306,8 @@ People who never close the app stayed on old versions, because the only check wa
 
 ## 5.66 - Updates easier to see, and optionally automatic
 
-**Status:** done (1.27.0). Its partial downloads were withdrawn in 5.69.
+**Status:** done (1.27.0). Its partial downloads were withdrawn in 5.69, and Auto-update is on by
+default since 5.90.
 
 - **Auto-update is off by default**, its own switch in Options (`config.autoUpdate`). It
   downloads ahead and installs at a deliberate quit or the next start, never mid-session.
@@ -1960,3 +1962,14 @@ Built in one go without the owner's design, and taken out before any release. Th
 - **Open for the owner:** what it is for (your own account, other players, or both), where it lives and
   how it is reached, how it should look beside a local profile, whether it belongs in Rankings, and how
   often it may ask osu!.
+
+## 5.90 - A quiet Update button, and updates that install at quit
+
+**Status:** done. The owner found the yellow "Update to X" button too loud to ignore.
+
+- **The button** is "Update", in the style of the ones beside it with a small dot, and shows a
+  download's percentage. Its menu has what's new, update when I quit, download or restart, and skip this
+  version. The notice in the cover's corner is gone.
+- **Auto-update is on by default**, for existing installs too, once. A message says so with **Turn
+  off**, and nothing installs by itself until it is answered.
+- **Auto-update waits a day** after a release, unless it is important, so a broken one can be withdrawn.

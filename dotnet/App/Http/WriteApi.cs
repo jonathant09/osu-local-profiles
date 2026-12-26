@@ -159,7 +159,7 @@ internal static partial class Server
         });
     }
 
-    private static readonly string[] AppConfigSwitches = ["openBrowser", "sharedFavorites", "originalMetadata", "starRating", "starRatingBadge", "judgements", "scoreBackgrounds", "rankTiers", "autoUpdate", "scoreThumbnails", "fontTorusChecked", "stickySectionTabs", "showCountryRank", "showOnlineStats", "updateRankEstimates", "readStableMemory"];
+    private static readonly string[] AppConfigSwitches = ["openBrowser", "sharedFavorites", "originalMetadata", "starRating", "starRatingBadge", "judgements", "scoreBackgrounds", "rankTiers", "autoUpdate", "autoUpdateTold", "scoreThumbnails", "fontTorusChecked", "stickySectionTabs", "showCountryRank", "showOnlineStats", "updateRankEstimates", "readStableMemory"];
 
     /// <summary>
     /// The install's own options. Only these keys, each only to a value of the right type: this
@@ -353,11 +353,17 @@ internal static partial class Server
             {
                 Set("autoUpdate", autoUpdate);
                 if (autoUpdate.ValueKind == JsonValueKind.True) Set("checkForUpdates", autoUpdate);
+                // Choosing either way answers the message about it.
+                Set("autoUpdateTold", JsonText.From(true));
+            }
+            else if (patch.TryGetValue("autoUpdateTold", out var told))
+            {
+                Set("autoUpdateTold", told);
             }
         });
         // Merge or copy the lists now, so the next request already reads the right one.
         if (patch.TryGetValue("sharedFavorites", out var shared)) Favorites.SyncSharing(opts.Db, shared.ValueKind == JsonValueKind.True);
-        if (patch.ContainsKey("autoUpdate")) opts.Updater?.AutoUpdateChanged();
+        if (patch.ContainsKey("autoUpdate") || patch.ContainsKey("autoUpdateTold")) opts.Updater?.AutoUpdateChanged();
         var config = opts.Config.PageView();
         opts.Events.Broadcast("app-config", config);
         await Json(context, new { ok = true, config });

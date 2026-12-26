@@ -86,7 +86,9 @@ public sealed class AppResetTests : IDisposable
         Assert.Null(config["customFont"]);
         Assert.False(Directory.Exists(At(CustomFont.Dir)));
         Assert.Equal(0, config["ppDecimals"]!.Value.GetInt32());
-        Assert.False(config["autoUpdate"]!.Value.GetBoolean());
+        // On is its default, and the page says so again before anything installs.
+        Assert.True(config["autoUpdate"]!.Value.GetBoolean());
+        Assert.False(config.AutoUpdates);
         Assert.Empty(config.Strings("installRoots"));
         Assert.Null(config["handEdited"]);
         // What is not a setting on the page stays.

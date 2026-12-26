@@ -36,7 +36,22 @@
         </ul>
         <nav class="game-mode" id="modes" aria-label="Game mode" data-i18n-attr="aria-label:modes.label"></nav>
         <div class="header-v4__actions">
-          <button class="update-pill" id="updateBtn" type="button" hidden data-i18n="updateBtn">Update available</button>
+          <!--
+            A newer version: a quiet pill, its download's progress in it, and what to do about it in
+            its menu (roadmap 5.90). What's new opens the update dialog.
+          -->
+          <div class="update-wrap">
+            <button class="update-pill" id="updateBtn" type="button" aria-haspopup="true" aria-expanded="false" hidden data-i18n="updateBtn">Update</button>
+            <div class="menu update-menu" id="updateMenu" hidden>
+              <div class="update-menu__version" id="updateMenuVersion"></div>
+              <div class="update-menu__status" id="updateMenuStatus"></div>
+              <button id="updateMenuNotes" type="button" data-i18n="updateNudge.open">See what's new</button>
+              <div class="sep"></div>
+              <button id="updateMenuQuit" type="button" data-i18n="updateMenu.whenIQuit">Update when I quit</button>
+              <button id="updateMenuNow" type="button">Download update</button>
+              <button id="updateMenuSkip" type="button" data-i18n="updateMenu.skip">Skip this version</button>
+            </div>
+          </div>
           <!--
             The language picker: a flag, and a menu of every language osu! itself offers, each
             written in its own name. See web/js/i18n.js. It sits before Options because it
@@ -211,20 +226,6 @@
         </span>
         <span class="bar index-notice__bar"><span class="bar__fill" id="osuImportFill"></span></span>
       </button>
-      <!--
-        An update downloading, then downloaded: how far it has got, and Restart to update once it
-        is in. It stays after the update dialog is closed; clicking its text opens the dialog again.
-      -->
-      <div class="index-notice update-notice" id="updateNotice" role="status" aria-live="polite" hidden>
-        <button type="button" class="update-notice__open" id="updateNoticeOpen">
-          <span class="index-notice__head">
-            <span class="index-notice__title u-ellipsis" id="updateNoticeTitle"></span>
-            <span class="index-notice__detail" id="updateNoticeDetail"></span>
-          </span>
-          <span class="bar index-notice__bar" id="updateNoticeBar"><span class="bar__fill" id="updateNoticeFill"></span></span>
-        </button>
-        <button type="button" class="update-notice__restart" id="updateNoticeRestart" data-i18n="update.restart" hidden>Restart to update</button>
-      </div>
     </div>
   </div>
 
@@ -687,6 +688,13 @@
   <span class="update-nudge__text" id="updateNudgeText"></span>
   <button class="update-nudge__open" id="updateNudgeOpen" type="button" data-i18n="updateNudge.open">See what's new</button>
   <button class="update-nudge__close" id="updateNudgeClose" type="button" title="Dismiss" aria-label="Dismiss" data-i18n-attr="title:updateNudge.dismiss;aria-label:updateNudge.dismiss">&times;</button>
+</div>
+
+<!-- Said once: Auto-update is on, and does nothing until this is answered (AppConfig.AutoUpdates). -->
+<div class="update-nudge" id="autoUpdateNotice" role="status" hidden>
+  <span class="update-nudge__text" data-i18n="autoUpdateNotice.text">Updates now install by themselves when you quit the app.</span>
+  <button class="update-nudge__open update-nudge__open--quiet" id="autoUpdateNoticeOff" type="button" data-i18n="autoUpdateNotice.turnOff">Turn off</button>
+  <button class="update-nudge__open" id="autoUpdateNoticeOk" type="button" data-i18n="autoUpdateNotice.ok">OK</button>
 </div>
 
 <div class="stopped-notice" id="stoppedNotice" role="status" hidden>
