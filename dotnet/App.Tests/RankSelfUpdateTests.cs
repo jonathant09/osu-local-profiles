@@ -295,7 +295,8 @@ public sealed class RankSelfUpdateTests
             [$"{dump}_performance_taiko_top_10000.tar.bz2"] = Archive("top", Ladder("osu_user_stats_taiko", 10000, 1, 1)),
         });
         using var http = new HttpClient(site);
-        var now = RankRefresh.DumpTime("2026_12_01") + 40.0 * 24 * 60 * 60 * 1000;
+        // 40 days after the curve in the build, whichever dump that is, so a newer one is due.
+        var now = RankRefresh.DumpTime(Ranks.EmbeddedTable(1)!.Dump) + 40.0 * 24 * 60 * 60 * 1000;
 
         try
         {
